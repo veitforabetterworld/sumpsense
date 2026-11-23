@@ -2421,7 +2421,7 @@
 	)
 	(symbol (lib_id "zig:ESP32-H2-MINI-1") (at 200.66 119.38 0) (unit 1) (exclude_from_sim no) (in_bom yes) (on_board yes) (dnp no) (uuid "0ae133d6-1ca8-51e6-966f-2909917813df")
 		(property "Reference" "U1" (at 182.88 92.71 0) (effects (font (size 1.27 1.27)) (justify left)))
-		(property "Value" "ESP32-H2-MINI-1-H4S" (at 208.28 92.71 0) (effects (font (size 1.27 1.27)) (justify left)))
+		(property "Value" "ESP32-H2-MINI-1U-H4S" (at 208.28 92.71 0) (effects (font (size 1.27 1.27)) (justify left)))
 		(property "Footprint" "zig:ESP32-H2-MINI-1" (at 200.66 119.38 0) (effects (font (size 1.27 1.27)) (hide yes)))
 		(pin "3" (uuid "bc1d4dcf-4ae7-5322-a464-70f6b813f37e"))
 		(pin "15" (uuid "dc676c48-1a87-57c3-9d5b-31c32809b27b"))

@@ -4144,7 +4144,7 @@
 				)
 			)
 		)
-		(property "Value" "ESP32-H2-MINI-1-H4S"
+		(property "Value" "ESP32-H2-MINI-1U-H4S"
 			(at 0 9.6 90)
 			(layer "F.Fab")
 			(uuid "eb5baebd-cee8-43c5-8040-db913908a1a8")

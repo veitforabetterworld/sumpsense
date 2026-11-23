@@ -36,6 +36,7 @@ LCSC = {
     ("10uF", "C_0603_1608Metric"): "C19702",
     ("1uF", "C_0402_1005Metric"): "C52923",
     ("ESP32-H2-MINI-1-H4S", "ESP32-H2-MINI-1"): "C47967030",
+    ("ESP32-H2-MINI-1U-H4S", "ESP32-H2-MINI-1"): "C49450282",
     ("AO3400A", "SOT-23"): "C20917",
     ("XC6206P332MR", "SOT-23-3"): "C5446",
     ("ESP32-H2", "QFN-32-1EP_4x4mm_P0.4mm_EP2.65x2.65mm"): "C22470214",
@@ -44,6 +45,11 @@ LCSC = {
     ("B5819W", "D_SOD-123"): "C8598",
     ("ATtiny1616", "VQFN-20-1EP_3x3mm_P0.4mm_EP1.7x1.7mm"): "C507118",
 }
+# JLC-Bibliotheksname für BOM (CPL-Footprint bleibt KiCad); gleiches Land Pattern.
+JLC_FOOTPRINT = {
+    ("ESP32-H2-MINI-1U-H4S", "ESP32-H2-MINI-1"): "ESP32-H2-MINI-1U",
+    ("ESP32-H2-MINI-1-H4S", "ESP32-H2-MINI-1"): "ESP32-H2-MINI-1",
+}
 # Zusatzdrehung (CCW, Grad) auf die KiCad-Lage. JLCs SOT-23-3 hat Pin 1
 # unten rechts (EasyEDA …-BR), KiCad oben links. Diode, Quarz und QFN
 # liegen schon deckungsgleich, Chip-R/C sind drehsymmetrisch.
@@ -51,13 +57,19 @@ CPL_ROT = {
     ("AO3400A", "SOT-23"): 180,
     ("XC6206P332MR", "SOT-23-3"): 180,
     ("ATtiny1616", "VQFN-20-1EP_3x3mm_P0.4mm_EP1.7x1.7mm"): 90,
+    # KiCad-U1 @ 90°; JLC EasyEDA ESP32-MINI-1U: +270° → CPL 0°.
+    ("ESP32-H2-MINI-1U-H4S", "ESP32-H2-MINI-1"): 270,
+    ("ESP32-H2-MINI-1-H4S", "ESP32-H2-MINI-1"): 270,
 }
+# Der KiCad-Anker des MINI-1 liegt in der Mitte der Variante mit Leiterplattenantenne, 2,7 mm neben dem Padfeld.
+# Das kürzere 1U-Modell sitzt bei JLC damit versetzt, die CPL nimmt für dieses Teil die Mitte des Padfelds.
+CPL_PAD_CENTER = {("ESP32-H2-MINI-1U-H4S", "ESP32-H2-MINI-1")}
 # Kupfer-Footprints ohne Bauteil (Elektroden, Antenne, Pairing-Pads) gehören nicht in BOM/CPL.
 NO_PART = ("E", "A1", "JP1")
 
 
 def parts(pcb):
-    """[(ref, value, footprint, x, y, rot, side)] aus der Platine (pcbnew über KiCads Python)."""
+    """[(ref, value, footprint, x, y, rot, side, pad_x, pad_y)] aus der Platine (pcbnew über KiCads Python)."""
     code = (
         "import pcbnew, sys, json\n"
         "b = pcbnew.LoadBoard(sys.argv[1]); mm = pcbnew.ToMM; out = []\n"
@@ -65,8 +77,11 @@ def parts(pcb):
         "    a = f.GetAttributes()\n"
         "    if a & pcbnew.FP_EXCLUDE_FROM_BOM: continue\n"
         "    p = f.GetPosition()\n"
+        "    c = [q.GetPosition() for q in f.Pads()] or [p]\n"
+        "    px = (min(q.x for q in c) + max(q.x for q in c)) // 2\n"
+        "    py = (min(q.y for q in c) + max(q.y for q in c)) // 2\n"
         "    out.append([f.GetReference(), f.GetValue(), str(f.GetFPID().GetLibItemName()), mm(p.x), mm(p.y),\n"
-        "                f.GetOrientationDegrees(), 'bottom' if f.IsFlipped() else 'top'])\n"
+        "                f.GetOrientationDegrees(), 'bottom' if f.IsFlipped() else 'top', mm(px), mm(py)])\n"
         "print(json.dumps(out))\n"
     )
     _, py = kicad_tools.kicad_commands()
@@ -106,18 +121,21 @@ def export(board):
 
     rows = parts(pcb)
     groups = {}
-    for ref, val, fp, x, y, rot, side in rows:
+    for ref, val, fp, *_ in rows:
         groups.setdefault((val, fp), []).append(ref)
     natural = lambda r: (r.rstrip("0123456789"), int("".join(c for c in r if c.isdigit()) or 0))
     with open(os.path.join(out, f"{board}-bom.csv"), "w", newline="", encoding="utf-8") as f:
         w = csv.writer(f)
         w.writerow(["Comment", "Designator", "Footprint", "LCSC Part #"])
         for (val, fp), refs in sorted(groups.items(), key=lambda kv: natural(sorted(kv[1], key=natural)[0])):
-            w.writerow([val, ",".join(sorted(refs, key=natural)), fp, LCSC.get((val, fp), "")])
+            jlc_fp = JLC_FOOTPRINT.get((val, fp), fp)
+            w.writerow([val, ",".join(sorted(refs, key=natural)), jlc_fp, LCSC.get((val, fp), "")])
     with open(os.path.join(out, f"{board}-cpl.csv"), "w", newline="", encoding="utf-8") as f:
         w = csv.writer(f)
         w.writerow(["Designator", "Mid X", "Mid Y", "Layer", "Rotation"])
-        for ref, val, fp, x, y, rot, side in sorted(rows, key=lambda r: natural(r[0])):
+        for ref, val, fp, x, y, rot, side, pad_x, pad_y in sorted(rows, key=lambda r: natural(r[0])):
+            if (val, fp) in CPL_PAD_CENTER:
+                x, y = pad_x, pad_y
             # KiCad-y zeigt nach unten, Fertigung nach oben
             rot = (rot + CPL_ROT.get((val, fp), 0)) % 360
             w.writerow([ref, f"{x:.4f}mm", f"{-y:.4f}mm", "Top" if side == "top" else "Bottom", f"{rot:.0f}"])
