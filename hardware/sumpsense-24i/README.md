@@ -6,8 +6,7 @@
 
 ## Platine bestellen (JLCPCB)
 
-1. [`jlcpcb/`](jlcpcb/): Gerber-ZIP, BOM, CPL.
-2. Neu generieren: `python3 ../jlcpcb.py sumpsense-24i`
+1. Gerber-ZIP, BOM, CPL erzeugen: `python tools/kicad/pft.py export sumpsense-24i` (im Repo-Wurzelverzeichnis) → `build/sumpsense-24i/`
 3. **PCBA:** Gerber, BOM und CPL zusammen hochladen.
 
 ## Anschluss

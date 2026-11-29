@@ -18,7 +18,7 @@ Beide Platinen bleiben gepflegt: v1 fertigen, wenn das Modul nicht lieferbar ist
 
 ## Platine bestellen (JLCPCB)
 
-1. [`jlcpcb/`](jlcpcb/): Gerber-ZIP, BOM, CPL. Neu generieren: `python3 ../jlcpcb.py sumpsense-16z-v2`
+1. Gerber-ZIP, BOM, CPL erzeugen: `python tools/kicad/pft.py export sumpsense-16z-v2` (im Repo-Wurzelverzeichnis) → `build/sumpsense-16z-v2/`
 2. **PCBA einseitig (oben):** Gerber, BOM und CPL hochladen. Die Lötpads auf der Unterseite (J1, J3, JP1) werden nicht bestückt.
 3. **Antenne steht über die Platine:** So empfehlen es Espressif und JLCPCB selbst für Module mit Leiterantenne. JLCPCB bestückt nur mit Nutzenrand; der Rand darf nur an den Längsseiten liegen, am Antennenende muss frei bleiben. In der Bestellung als Bemerkung angeben: *„ESP32 module antenna overhangs the board edge on purpose, edge rails on the long sides only“*.
 4. In der Bestückungsvorschau prüfen, dass die **Antenne des Moduls über das Platinenende** zeigt (CPL-Drehung des Moduls ist nicht gegen eine echte Bestellung geprüft).
@@ -46,7 +46,7 @@ Drähte von den Pads weg nach hinten oder zur Seite führen, nicht unter der üb
 - **GND-Fläche auf Ober- und Unterseite**, freie Flächen im Kopf über GND-Vias verbunden.
 - **Vias 0,45/0,2 mm** (JLCPCB-Standard ohne Aufpreis).
 - **Bahnbreiten:** Sense 0,2 mm, 3V3 0,3 mm (0,4 mm auf der Unterseite), GND 0,2–0,4 mm je nach Platz, 5V und Ventil 0,5 mm, Elektroden 0,25 mm.
-- **Bestückungsdruck nur auf der Unterseite:** MAX-Linie, Eintauchtiefen (in den Lücken vor den Elektroden), Padbeschriftung und Platinenname. Die Gerber-Daten enthalten keinen Druck für die Oberseite (`../jlcpcb.py`).
+- **Bestückungsdruck nur auf der Unterseite:** MAX-Linie, Eintauchtiefen (in den Lücken vor den Elektroden), Padbeschriftung und Platinenname. Die Gerber-Daten enthalten keinen Druck für die Oberseite (`ohne_ebenen` in `platinen.toml`).
 - **GPIO-Zuordnung** folgt der Modul-Pinreihe (E01…E16 = GPIO 10, 11, 8, 9, 22, 25, 23, 24, 5, 4, 12, 14, 13, 1, 3, 2). Die Firmware braucht dafür `SS_BOARD=2`.
 - **EN** mit 10 kΩ / 1 µF (R19, C6) nach Datenblatt; **VBAT** bleibt offen (im Modul an 3V3).
 - Pull-ups **R17/R18 (1 MΩ)** an GPIO8/9 wie bei v1 (Messverfahren und Strapping).

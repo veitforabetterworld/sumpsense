@@ -12,14 +12,9 @@ venv/
 *.kicad_sch-bak
 *-backups/
 
-# KiCad-Tools / Render (siehe hardware/kicad_tools.py)
-**/.render-filled.kicad_pcb
-**/.render-filled.kicad_pro
-**/.render-filled.kicad_prl
-**/preview/.layout-flat.svg
-
-# JLCPCB: nur ZIP + BOM/CPL im Repo; entpackte Gerber sind Export-Artefakt
-hardware/*/jlcpcb/gerber/
+# pcb-fab-tools: erzeugte Dateien (python tools/kicad/pft.py export|render|stl)
+build/
+.pft-*
 
 # Firmware bauen / flashen
 firmware/.venv-updi/

@@ -1,0 +1,3 @@
+[submodule "tools/kicad"]
+	path = tools/kicad
+	url = https://github.com/veitforabetterworld/pcb-fab-tools.git

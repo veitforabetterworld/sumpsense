@@ -10,7 +10,7 @@ Ergebnis: **Die bestückte Platine passt längs ins Rohr.** Der Querschnitt hat 
 |---|---|
 | `rohr_16z_v2.scad` | Rohr (parametrisch) + Platinenmodell, Schalter `part` für Kollision, Vorschau, Querschnitt |
 | `platine_modell.scad` | Platinenmodell (Leiterplatte, Modul, Bauteile, Pads), von Rohr und Verlängerung eingebunden |
-| `verlaengerung_16z_v2.scad`, `.stl` | Rohrverlängerung zum Drucken, siehe unten |
+| `verlaengerung_16z_v2.scad` | Rohrverlängerung zum Drucken, siehe unten (STL: `python tools/kicad/pft.py stl` → `build/stl/`) |
 | `platine_16z_v2.scad` | Platinendaten, **erzeugt** mit `python3 gen_platine.py` aus `../sumpsense-16z-v2.kicad_pcb` |
 | `pruef_querschnitt.py` | Gegenprobe mit dem KiCad-3D-Export (`platine-kicad.stl`) |
 

@@ -1,0 +1,77 @@
+# Platinen dieses Repos für pcb-fab-tools (python tools/kicad/pft.py …), Doku: tools/kicad/README.md
+# Die .kicad_pcb sind die Quelle (von Hand in KiCad geroutet); die .kicad_sch erzeugt gen_sch.py aus der Platine.
+ausgabe = "build"
+stl_optionen = ["--backend=manifold"]
+
+# LCSC-Nummern (Rückfall, solange die Footprints kein Feld „LCSC“ haben): "Wert|Footprint" -> LCSC.
+# Nur Teile, deren Nummer sicher ist (JLC-Basisteile); fehlende Teile landen in der Handbestückungsliste.
+[lcsc]
+"100k|R_0402_1005Metric" = "C25741"
+"10k|R_0402_1005Metric" = "C25744"
+"4.7k|R_0402_1005Metric" = "C25900"
+"1k|R_0402_1005Metric" = "C11702"
+"0R|R_0402_1005Metric" = "C17168"
+"1M|R_0402_1005Metric" = "C26083"
+"100nF|C_0402_1005Metric" = "C1525"
+"12pF|C_0402_1005Metric" = "C1547"
+"1pF|C_0402_1005Metric" = "C1550"
+"4.7uF|C_0402_1005Metric" = "C23733"
+"1uF|C_0402_1005Metric" = "C52923"
+"10uF|C_0805_2012Metric" = "C15850"
+"10uF|C_0603_1608Metric" = "C19702"
+"ESP32-H2-MINI-1-H4S|ESP32-H2-MINI-1" = "C47967030"
+"ESP32-H2-MINI-1U-H4S|ESP32-H2-MINI-1" = "C49450282"
+"ESP32-H2|QFN-32-1EP_4x4mm_P0.4mm_EP2.65x2.65mm" = "C22470214"
+"32MHz|Crystal_SMD_3225-4Pin_3.2x2.5mm" = "C9009"
+"AO3400A|SOT-23" = "C20917"
+"XC6206P332MR|SOT-23-3" = "C5446"
+"B5819W|D_SOD-123" = "C8598"
+"ATtiny1616|VQFN-20-1EP_3x3mm_P0.4mm_EP1.7x1.7mm" = "C507118"
+
+# Drehkorrektur für JLC (zusätzlich zu den Gehäuse-Regeln, SOT-23 = 180° ist dort schon enthalten)
+[drehung_lcsc]
+"C507118" = 90      # ATtiny1616 VQFN-20
+"C47967030" = 270   # ESP32-H2-MINI-1: KiCad-U1 @ 90°, JLC-EasyEDA-Modell +270° -> CPL 0°
+"C49450282" = 270   # ESP32-H2-MINI-1U
+
+[platinen.sumpsense-16z]
+pcb = "hardware/sumpsense-16z/sumpsense-16z.kicad_pcb"
+ohne_teil = ["E[0-9]*", "A1", "JP1"]        # Elektroden, Antenne, Pairing-Pads: Kupfer ohne Bauteil
+ohne_ebenen = ["B.Silkscreen"]               # Skala liegt oben
+readme_bild = "hardware/sumpsense-16z/preview/3d.png"
+readme_ansicht = "iso"
+
+[platinen.sumpsense-16z-v2]
+pcb = "hardware/sumpsense-16z-v2/sumpsense-16z-v2.kicad_pcb"
+ohne_teil = ["E[0-9]*", "A1", "JP1"]
+ohne_ebenen = ["F.Silkscreen"]               # Druck nur auf der Unterseite
+padmitte = ["C49450282"]                     # MINI-1U: Anker des MINI-1 liegt 2,7 mm neben dem Padfeld
+readme_bild = "hardware/sumpsense-16z-v2/preview/3d.png"
+readme_ansicht = "iso"
+
+[platinen.sumpsense-24i]
+pcb = "hardware/sumpsense-24i/sumpsense-24i.kicad_pcb"
+ohne_teil = ["E[0-9]*", "A1", "JP1"]
+readme_bild = "hardware/sumpsense-24i/preview/3d.png"
+readme_ansicht = "iso"
+
+# Halterung 16z-v2 (OpenSCAD): python tools/kicad/pft.py stl -> build/stl/
+[[stl]]
+name = "verlaengerung_16z_v2"
+scad = "hardware/sumpsense-16z-v2/halterung/verlaengerung_16z_v2.scad"
+parameter = { part = "druck" }
+
+[[stl]]
+name = "sandwich_oben"
+scad = "hardware/sumpsense-16z-v2/halterung/sandwich_16z_v2.scad"
+parameter = { part = "oben" }
+
+[[stl]]
+name = "sandwich_unten"
+scad = "hardware/sumpsense-16z-v2/halterung/sandwich_16z_v2.scad"
+parameter = { part = "unten" }
+
+# JLC-Bibliotheksname in der BOM (gleiches Land Pattern wie der KiCad-Footprint)
+[bom_footprint]
+"C49450282" = "ESP32-H2-MINI-1U"
+"C47967030" = "ESP32-H2-MINI-1"
