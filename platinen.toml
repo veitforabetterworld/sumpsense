@@ -32,7 +32,7 @@ stl_optionen = ["--backend=manifold"]
 [drehung_lcsc]
 "C507118" = 90      # ATtiny1616 VQFN-20
 "C47967030" = 270   # ESP32-H2-MINI-1: KiCad-U1 @ 90°, JLC-EasyEDA-Modell +270° -> CPL 0°
-"C49450282" = 270   # ESP32-H2-MINI-1U
+"C49450282" = 0     # ESP32-H2-MINI-1U: JLC-Modell braucht keine Zusatzdrehung (Antennenseite oben bei 0°, Pin 1 oben links)
 
 [platinen.sumpsense-16z]
 pcb = "hardware/sumpsense-16z/sumpsense-16z.kicad_pcb"
@@ -45,7 +45,7 @@ readme_ansicht = "iso"
 pcb = "hardware/sumpsense-16z-v2/sumpsense-16z-v2.kicad_pcb"
 ohne_teil = ["E[0-9]*", "A1", "JP1"]
 ohne_ebenen = ["F.Silkscreen"]               # Druck nur auf der Unterseite
-padmitte = ["C49450282"]                     # MINI-1U: Anker des MINI-1 liegt 2,7 mm neben dem Padfeld
+padmitte = ["C49450282"]                     # MINI-1U: JLC-Nullpunkt = Padfeldmitte, 2,7 mm neben dem Anker des MINI-1
 readme_bild = "hardware/sumpsense-16z-v2/preview/3d.png"
 readme_ansicht = "iso"
 
