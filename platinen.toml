@@ -37,7 +37,7 @@ stl_optionen = ["--backend=manifold"]
 [platinen.sumpsense-16z-internal]
 pcb = "hardware/sumpsense-16z-internal/sumpsense-16z-internal.kicad_pcb"
 ohne_teil = ["E[0-9]*", "A1", "JP1"]        # Elektroden, Antenne, Pairing-Pads: Kupfer ohne Bauteil
-ohne_ebenen = ["B.Silkscreen"]               # Skala liegt oben
+ohne_ebenen = []                             # Skala oben, unten nur Lötbrücke 3.3V
 readme_bild = "hardware/sumpsense-16z-internal/preview/3d.png"
 
 [platinen.sumpsense-16z-external]

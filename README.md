@@ -9,8 +9,8 @@ Alle Platinen sind 14 mm breit, 1,6 mm dick und passen längs ins Rohr (Ø 14,5 
 | Platine | mm | Stufen | Bus | Versorgung |
 |---|---|---|---|---|
 | <img src="hardware/sumpsense-24i/preview/3d.png" width="240"><br>[`sumpsense-24i`](hardware/sumpsense-24i/) | 14 × 141 | 24 | I²C | 3,3–5 V |
-| <img src="hardware/sumpsense-16z-internal/preview/3d.png" width="213"><br>[`sumpsense-16z-internal`](hardware/sumpsense-16z-internal/)<br>Antenne auf der Platine | 14 × 125 | 16 | Zigbee + Ventil | 5 V |
-| <img src="hardware/sumpsense-16z-external/preview/3d.png" width="179"><br>[`sumpsense-16z-external`](hardware/sumpsense-16z-external/)<br>externe Antenne | 14 × 100 | 16 | Zigbee + Ventil | 5 V |
+| <img src="hardware/sumpsense-16z-internal/preview/3d.png" width="213"><br>[`sumpsense-16z-internal`](hardware/sumpsense-16z-internal/)<br>Antenne auf der Platine | 14 × 125 | 16 | Zigbee + Ventil | 5 V oder 3,3 V |
+| <img src="hardware/sumpsense-16z-external/preview/3d.png" width="179"><br>[`sumpsense-16z-external`](hardware/sumpsense-16z-external/)<br>externe Antenne | 14 × 100 | 16 | Zigbee + Ventil | 5 V oder 3,3 V |
 
 `16z-internal` und `16z-external` haben dieselbe Firmware und dieselben Funktionen. `16z-internal` trägt den nackten ESP32-H2 mit Quarz und Leiterantenne auf der Platine. `16z-external` ist kürzer und nutzt ein Funkmodul für eine externe Antenne (Quarz und Funkzulassung im Modul).
 
@@ -28,10 +28,12 @@ Alle Platinen sind 14 mm breit, 1,6 mm dick und passen längs ins Rohr (Ø 14,5 
 
 | Anschluss | Was dran kommt |
 |---|---|
-| GND, 5V | 5-V-Versorgung |
-| 5V, VLV | 5-V-Magnetventil (Freilaufdiode auf der Platine) |
+| GND, 5V | 5-V-Versorgung, mit geschlossener Lötbrücke **3.3V** stattdessen 3,0–3,6 V |
+| 5V, VLV | Magnetventil für die Versorgungsspannung, also 5 V bzw. 3,3 V (Freilaufdiode auf der Platine) |
 | D+, D− | USB, nur zum Flashen (dazu GND und 5V) |
 | PAIR | mit GND brücken: Bedienung, siehe [Pairing](#pairing-und-bedienung) |
+
+**3,3-V-Betrieb (`16z-internal`, `16z-external`):** Die Lötbrücke **3.3V** auf der Unterseite verbindet 5V direkt mit 3V3. Geschlossen versorgt eine 3,3-V-Quelle (z. B. LiFePO4-Zelle) die Platine über das 5V-Pad, Regler U2 darf bestückt bleiben. Dann ein 3,3-V-Ventil verwenden und **nie 5 V anlegen**, auch nicht über USB beim Flashen: Das zerstört den ESP32-H2.
 
 ## Bestellen (JLCPCB)
 

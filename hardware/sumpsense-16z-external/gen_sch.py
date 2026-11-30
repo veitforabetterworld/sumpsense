@@ -69,7 +69,7 @@ def top_blocks(s, head):
 # ---------------------------------------------------------------- Bibliothek
 def libdir():
     for d in LIBDIRS:
-        if os.path.isfile(os.path.join(d, "Device.kicad_sym")):
+        if os.path.isfile(os.path.join(d, "Device.kicad_sym")) or os.path.isdir(os.path.join(d, "Device.kicad_symdir")):
             return d
     raise SystemExit("KiCad-Symbolbibliothek nicht gefunden")
 
@@ -79,7 +79,12 @@ _libcache = {}
 
 def lib_text(lib):
     if lib not in _libcache:
-        _libcache[lib] = open(os.path.join(libdir(), lib + ".kicad_sym"), encoding="utf-8").read()
+        f = os.path.join(libdir(), lib + ".kicad_sym")
+        if os.path.isfile(f):
+            _libcache[lib] = open(f, encoding="utf-8").read()
+        else:  # KiCad 10: ein Symbol je Datei in <lib>.kicad_symdir
+            d = f + "dir"
+            _libcache[lib] = "".join(open(os.path.join(d, n), encoding="utf-8").read() for n in sorted(os.listdir(d)))
     return _libcache[lib]
 
 
@@ -379,6 +384,10 @@ def build(sh):
     gnd("C3", "2")
     u2 = sh.place("U2", "Regulator_Linear:XC6206PxxxMR", 71.12, YB, 0, ref_off=(-5.08, -6.35), val_off=(-5.08, -4.32))
     gnd("U2", "1")
+    # JP2: Lötbrücke 5V -> 3V3 (Unterseite, Aufdruck 3.3V). Geschlossen = Betrieb mit 3,3 V an J1 statt 5 V
+    sh.place("JP2", "Jumper:SolderJumper_2_Open", 71.12, YB - 12.7, 0, ref_off=(-2.54, -3.81), val_off=(-2.54, 3.81))
+    sh.power("+5V", *sh.pt("JP2", "1")[:2])
+    sh.power("+3V3", *sh.pt("JP2", "2")[:2])
     W(j1["2"], (30.48, YB), (38.1, YB), (43.18, YB), (48.26, YB), u2["3"][:2])
     sh.pflag(43.18, YB)
     J(43.18, YB)
@@ -484,6 +493,7 @@ def build(sh):
 
     # ------------------------------------------------ Hinweise, Mechanik
     notes = [
+        "JP2 (Unterseite, 3.3V): offen = 5 V an J1 über U2. Geschlossen = 3,3 V an J1 (3,0-3,6 V), U2 darf bestückt bleiben; Ventil dann 3,3 V. Mit geschlossenem JP2 nie 5 V anlegen.",
         "J1: Lötpads GND, VLV, 5V auf der Unterseite am Antennenende; 5 V an 5V, Magnetventil zwischen 5V und VLV. Q1 schaltet nach GND, D1 = Freilaufdiode, R23 hält das Gate aus.",
         "U2 XC6206: 200 mA; das Modul zieht beim Senden bis 140 mA. C4 10 uF am Modul. EN: R19 10k / C6 1 uF (Einschaltverzögerung).",
         "U1 ESP32-H2-MINI-1-H4S: 32-MHz-Quarz und PCB-Antenne im Modul. VBAT bleibt offen (im Modul an 3V3). Antennenende an der Platinenkante, darunter kein Kupfer.",
