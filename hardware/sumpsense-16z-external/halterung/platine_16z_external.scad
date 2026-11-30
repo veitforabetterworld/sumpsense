@@ -1,4 +1,4 @@
-// Automatisch erzeugt von gen_platine.py aus sumpsense-16z-v2.kicad_pcb, nicht von Hand ändern
+// Automatisch erzeugt von gen_platine.py aus sumpsense-16z-external.kicad_pcb, nicht von Hand ändern
 pcb_thick = 1.6;
 pcb_len = 100.011;
 pcb_w = 14.0;

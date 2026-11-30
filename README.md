@@ -1,34 +1,151 @@
 # SumpSense
 
-Kapazitive Füllstandssensoren für **14,5-mm-Rohr** (schmaler Stab, 5-mm-Raster). Inspiriert vom [Seeed Grove Water Level Sensor](https://wiki.seeedstudio.com/Grove-Water-Level-Sensor/).
+Kapazitive Füllstandssensoren als schmaler Stab für **14,5-mm-Rohr**, Stufen im 5-mm-Raster. Inspiriert vom [Seeed Grove Water Level Sensor](https://wiki.seeedstudio.com/Grove-Water-Level-Sensor/).
 
-| Platine | Stufen | Bus | Doku |
-|---------|--------|-----|------|
-| [SumpSense-24i](hardware/sumpsense-24i/README.md) | 24 | I²C | Bestellen → [`firmware`](firmware/README.md#sumpsense-24i) |
-| [SumpSense-16z](hardware/sumpsense-16z/README.md) | 16 | Zigbee 3.0 + Ventil | Bestellen → [`firmware`](firmware/README.md#sumpsense-16z) |
-| [SumpSense-16z-v2](hardware/sumpsense-16z-v2/README.md) | 16 | Zigbee 3.0 + Ventil, ESP32-H2-MINI-1, 100,0 mm (+ 5,4 mm Antenne) | Bestellen → [`firmware`](firmware/README.md#sumpsense-16z) (`SS_BOARD=2`) |
+## Platinen
 
-Prüfung und Fertigungsdaten übernimmt [pcb-fab-tools](https://github.com/veitforabetterworld/pcb-fab-tools)
-(Submodul `tools/kicad`, Platinen in `platinen.toml`). Gerber, BOM, CPL, Schaltplan-PDF und STEP liegen nicht im
-Repo, sondern werden nach `build/<name>/` erzeugt:
+Alle Platinen sind 14 mm breit, 1,6 mm dick und passen längs ins Rohr (Ø 14,5 mm innen).
+
+| Platine | mm | Stufen | Bus | Versorgung |
+|---|---|---|---|---|
+| <img src="hardware/sumpsense-24i/preview/3d.png" width="240"><br>[`sumpsense-24i`](hardware/sumpsense-24i/) | 14 × 141 | 24 | I²C | 3,3–5 V |
+| <img src="hardware/sumpsense-16z-internal/preview/3d.png" width="213"><br>[`sumpsense-16z-internal`](hardware/sumpsense-16z-internal/)<br>Antenne auf der Platine | 14 × 125 | 16 | Zigbee + Ventil | 5 V |
+| <img src="hardware/sumpsense-16z-external/preview/3d.png" width="179"><br>[`sumpsense-16z-external`](hardware/sumpsense-16z-external/)<br>externe Antenne | 14 × 100 | 16 | Zigbee + Ventil | 5 V |
+
+`16z-internal` und `16z-external` haben dieselbe Firmware und dieselben Funktionen. `16z-internal` trägt den nackten ESP32-H2 mit Quarz und Leiterantenne auf der Platine. `16z-external` ist kürzer und nutzt ein Funkmodul für eine externe Antenne (Quarz und Funkzulassung im Modul).
+
+## Anschluss
+
+**`sumpsense-24i`** (J1)
+
+| Anschluss | Was dran kommt |
+|---|---|
+| GND, VCC | 3,3–5 V |
+| SCL, SDA | I²C, Pull-ups auf der Platine; Adressen **0x77** (Spitze) und **0x78** (Kopf) |
+| UPDI U1, UPDI U2 | nur zum Flashen der beiden ATtiny |
+
+**`sumpsense-16z-internal`** (J1, J3, JP1) und **`sumpsense-16z-external`** (Lötpads auf der Unterseite unter dem Modul)
+
+| Anschluss | Was dran kommt |
+|---|---|
+| GND, 5V | 5-V-Versorgung |
+| 5V, VLV | 5-V-Magnetventil (Freilaufdiode auf der Platine) |
+| D+, D− | USB, nur zum Flashen (dazu GND und 5V) |
+| PAIR | mit GND brücken: Bedienung, siehe [Pairing](#pairing-und-bedienung) |
+
+## Bestellen (JLCPCB)
+
+Gerber-ZIP, BOM und CPL erzeugen (siehe [Fertigungsdaten](#fertigungsdaten-erzeugen)) und zusammen als PCBA hochladen. PAIR, Lötpads und Elektroden sind nur Kupfer und werden nicht bestückt.
+
+## Firmware
+
+| Platine | Ordner | Toolchain |
+|---|---|---|
+| `sumpsense-24i` | [`firmware/sumpsense-24i/`](firmware/sumpsense-24i/) | [megaTinyCore](https://github.com/SpenceKonde/megaTinyCore) 2.6.x |
+| `sumpsense-16z-internal`, `-16z-external` | [`firmware/sumpsense-16z/`](firmware/sumpsense-16z/) | [arduino-esp32](https://github.com/espressif/arduino-esp32) 3.3.x, Zigbee ZCZR |
+
+**`sumpsense-24i`:** I²C wie der Seeed-Sensor, je 12 Bytes von 0x77 und 0x78 (0 = trocken, 0xFF = nass). Nasse Stufen am Stück × 5 mm ergeben den Füllstand. Rohwerte ab Register 0x10, Trocken-Kalibrierung: 0x7F = `0xCA` (Details in `ss_protocol.h`).
 
 ```bash
-git submodule update --init
-python tools/kicad/pft.py export [<name>]   # Prüfung, dann build/<name>/<name>-gerber.zip, -bom.csv, -cpl.csv …
-python tools/kicad/pft.py stl               # Halterung 16z-v2 als STL nach build/stl/
+cd firmware
+arduino-cli compile -b megaTinyCore:megaavr:atxy6:chip=1616,clock=10internal --output-dir sumpsense-24i/build sumpsense-24i
 ```
 
-## Boardprüfung
+```bash
+UPDI_PORT=/dev/ttyACM0 ./flash.sh u1 && UPDI_PORT=/dev/ttyACM0 ./flash.sh u2
+```
 
-`python tools/kicad/pft.py check [<name>]` führt DRC (mit Schaltplan-Parität) und ERC aus und meldet jeden Fehler und jede Warnung. Erlaubte Ausnahmen stehen in den Projektdateien, damit KiCad und das Skript dasselbe melden:
-
-- `<name>.kicad_dru`: Der Schraubenkopf MH1 darf die Courtyards anderer Bauteile überdecken (einzige Ausnahme).
-- `sumpsense-24i.kicad_pro`: In der ERC-Pin-Matrix ist „Bidirektional ↔ Power-Ausgang“ erlaubt, weil PA3 als Adressmerkmal fest an GND/VCC liegt.
-
-Angepasste Footprints liegen in den Projektbibliotheken (`zig:`, `ssi:`), damit es keine Abweichungen von der KiCad-Bibliothek gibt.
-
-Der pre-commit-Hook von pcb-fab-tools startet die Prüfung bei jedem Commit, der Platinendateien enthält, und bricht den Commit bei Befunden ab. Einmal pro Klon aktivieren:
+**`sumpsense-16z-internal`, `-16z-external`:** Zigbee-3.0-Router mit Wasserstand (mm), Ventil, Gieß-Automatik, unterer und oberer Schwelle, Störungsmeldung und OTA. Für `16z-external` zusätzlich `--build-property "compiler.cpp.extra_flags=-DSS_BOARD=2"`; OTA trennt die beiden Platinen über den Image-Typ (0x1011 internal / 0x1012 external).
 
 ```bash
-python tools/kicad/pft.py hook
+cd firmware
+arduino-cli compile -b "esp32:esp32:esp32h2:ZigbeeMode=zczr,PartitionScheme=zigbee_zczr,CDCOnBoot=cdc" --output-dir sumpsense-16z/build sumpsense-16z
+```
+
+Erstes Flashen: PAIR mit GND brücken, 5 V anlegen, PAIR öffnen, USB an D+/D−, dann hochladen. Danach über USB oder OTA (Zigbee2MQTT).
+
+```bash
+arduino-cli upload -b "esp32:esp32:esp32h2:ZigbeeMode=zczr,PartitionScheme=zigbee_zczr,CDCOnBoot=cdc" -p /dev/ttyACM0 sumpsense-16z
+```
+
+### Pairing und Bedienung
+
+| PAIR mit GND brücken | Wirkung |
+|---|---|
+| kurz | Messwerte senden |
+| 3 s | Trocken-Kalibrierung (Stab trocken) |
+| 6 s | neu pairen |
+| 12 s | Werksreset |
+| beim Einschalten | Download-Modus (nur bei leerem Flash) |
+
+Neues Gerät: am Koordinator *Permit join*, dann Sensor einschalten.
+
+### Smart Home
+
+<img src="firmware/assets/ha-dashboard.png" alt="Home Assistant: Wasserstand, Ventil, Automatik, Schwellen" width="560">
+
+- **Home Assistant (ZHA):** direkt, mit Stand, Ventil, Automatik und Schwellen.
+- **Zigbee2MQTT:** Konverter [`firmware/sumpsense-16z/z2m/sumpsense-16z.mjs`](firmware/sumpsense-16z/z2m/sumpsense-16z.mjs) nach `data/external_converters/` legen.
+
+## Halterung (16z-external)
+
+[`hardware/sumpsense-16z-external/halterung/`](hardware/sumpsense-16z-external/halterung/) hält die bestückte `16z-external` mittig im Rohr Ø 14,5 / 16 mm. Die Platine passt längs ins Rohr: Der Querschnitt braucht Ø 14,15 mm, es bleiben 0,175 mm Luft rundum.
+
+<img src="hardware/sumpsense-16z-external/halterung/verl-zusammenbau.png" width="200"> <img src="hardware/sumpsense-16z-external/halterung/sw-zusammenbau.png" width="380">
+
+| Teil | Was es macht |
+|---|---|
+| Rohrverlängerung | verlängert das Rohr um 57 mm, Hülse mit 8 Pressrippen über das Rohr, je Seite zwei Führungsleisten für die Platine, unten 8 Schlitze à 1,5 mm (Wasser ja, Wurzeln nein) |
+| Sandwich | zwei Halbzylinder an MH1, Senkkopfschraube **M2 × 12** in einen Gewindeeinsatz M2 (Ø 3,6 × 4 mm), drei Knubbel gegen Verrutschen |
+
+**Montage:** Gewindeeinsatz in den unteren Halbzylinder einschmelzen, Platine einlegen, Schraube von oben eindrehen. Platine mit dem Elektrodenende voran bis zum Boden in die Verlängerung schieben, dann die Verlängerung mit dem Modul voran aufs Rohr stecken.
+
+**Druck:** alle Teile ohne Stützen; Verlängerung stehend auf dem Boden, Halbzylinder auf der flachen bzw. der Taschenseite. Passung am Drucker über `press_uebermass`, `huelse_spiel` und `nut_spiel` in den SCAD-Dateien nachstellen.
+
+## Abhängigkeiten
+
+- **KiCad 10** mit `kicad-cli`, KiCad-Python (`pcbnew`) und den 3D-Modellen
+- **Python 3.11+**
+- Submodul [pcb-fab-tools](https://github.com/veitforabetterworld/pcb-fab-tools) (`tools/kicad`)
+- für die Firmware: **arduino-cli** mit megaTinyCore bzw. arduino-esp32
+- nur für die Halterung: **OpenSCAD** (2024+ Nightly, Manifold-Backend)
+
+```bash
+git clone --recurse-submodules https://github.com/veitforabetterworld/sumpsense.git
+```
+
+Commit-Hook einrichten (prüft geänderte Platinen bei jedem Commit), einmal pro Klon:
+
+```bash
+python3 tools/kicad/pft.py hook
+```
+
+KiCad an ungewöhnlichem Ort: `KICAD_CLI`, `KICAD_PYTHON` bzw. `KICAD_APPDIR` setzen.
+
+## Fertigungsdaten erzeugen
+
+Die `.kicad_pcb` sind die Originale und werden in KiCad bearbeitet, die Schaltpläne erzeugt `gen_sch.py` aus der Platine. Platinen und Druckteile stehen in [`platinen.toml`](platinen.toml). Alles Erzeugte landet in `build/` und nicht in Git.
+
+Prüfen (DRC mit Schaltplan-Parität und ERC), ohne Namen für alle Platinen:
+
+```bash
+python3 tools/kicad/pft.py check sumpsense-16z-external
+```
+
+Gerber-ZIP, BOM und CPL für JLCPCB, Handbestückungsliste, Bestückungsplan und STEP nach `build/<platine>/`:
+
+```bash
+python3 tools/kicad/pft.py export sumpsense-16z-external
+```
+
+Halterung als STL nach `build/stl/`:
+
+```bash
+python3 tools/kicad/pft.py stl
+```
+
+README-Bild einer Platine neu rendern:
+
+```bash
+python3 tools/kicad/pft.py render sumpsense-16z-external
 ```

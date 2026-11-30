@@ -267,7 +267,7 @@
     "pinned_symbol_libs": []
   },
   "meta": {
-    "filename": "sumpsense-16z.kicad_pro",
+    "filename": "sumpsense-16z-internal.kicad_pro",
     "version": 3
   },
   "net_settings": {
@@ -316,8 +316,8 @@
     "legacy_lib_list": [],
     "top_level_sheets": [
       {
-        "filename": "sumpsense-16z.kicad_sch",
-        "name": "sumpsense-16z",
+        "filename": "sumpsense-16z-internal.kicad_sch",
+        "name": "sumpsense-16z-internal",
         "uuid": "00000000-0000-0000-0000-000000000000"
       }
     ]

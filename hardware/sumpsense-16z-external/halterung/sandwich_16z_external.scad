@@ -1,4 +1,4 @@
-// SumpSense-16z-v2: Platinen-Sandwich am Montageloch MH1
+// SumpSense-16z-external: Platinen-Sandwich am Montageloch MH1
 //
 // Zwei Halbzylinder klemmen die Platine zwischen Modul und Elektrode E1 ein:
 // - unten: flache Auflage, Gewindeeinsatz M2 (per Hitze eingesetzt)
@@ -7,7 +7,7 @@
 // - Senkkopfschraube M2 × 12 (DIN 965 / ISO 7046) von oben durch MH1 in den Einsatz
 // - drei längliche Knubbel außen klemmen das Sandwich im Rohr
 //
-// Koordinaten wie rohr_16z_v2.scad: x = Längsachse (0 = Platinenkante am Modul), y quer,
+// Koordinaten wie rohr_16z_external.scad: x = Längsachse (0 = Platinenkante am Modul), y quer,
 // z = 0 Platinenunterseite, Rohrachse bei z = rohr_z
 //
 // part = "unten" / "oben"   Druckposition (flache Seite auf dem Druckbett), für STL-Export
@@ -23,7 +23,7 @@ part = "zusammenbau";
 /* [Rohr] */
 rohr_di = 14.5;
 rohr_da = 16.0;
-rohr_z = 1.03;              // Rohrachse über Platinenunterseite (README.md)
+rohr_z = 1.03;              // Rohrachse über Platinenunterseite (Mitte des kleinsten Hüllkreises, siehe rohr_16z_external.scad)
 
 /* [Sandwich] */
 sw_spiel = 0.15;            // radial zum Rohr

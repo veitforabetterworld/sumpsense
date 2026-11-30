@@ -16,7 +16,7 @@ usage() {
 }
 
 [[ "$CHIP" == u1 || "$CHIP" == u2 ]] || usage
-[[ -f "$HEX" ]] || { echo "Fehlt: $HEX (siehe firmware/README.md, Bauen)" >&2; exit 1; }
+[[ -f "$HEX" ]] || { echo "Fehlt: $HEX (erst bauen, siehe README.md im Repo-Wurzelverzeichnis)" >&2; exit 1; }
 
 if [[ ! -x "$PG" ]]; then
   python3 -m venv "$VENV"

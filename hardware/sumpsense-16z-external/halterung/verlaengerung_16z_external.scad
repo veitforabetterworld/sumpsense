@@ -1,4 +1,4 @@
-// SumpSense-16z-v2: Rohrverlängerung zum 3D-Druck
+// SumpSense-16z-external: Rohrverlängerung zum 3D-Druck
 //
 // - Hülse oben wird über das Rohr (Ø 16 mm außen) gestülpt, 8 Längsrippen innen als Pressfit
 // - verlängert das Rohr um verl_l (57 mm), Innen-Ø wie das Rohr (14,5 mm)
@@ -27,7 +27,7 @@ part = "druck";
 /* [Rohr] */
 rohr_di = 14.5;
 rohr_da = 16.0;
-rohr_z = 1.03;          // Rohrachse über Platinenunterseite (Mitte des Hüllkreises, README.md)
+rohr_z = 1.03;          // Rohrachse über Platinenunterseite (Mitte des kleinsten Hüllkreises, siehe rohr_16z_external.scad)
 
 /* [Verlängerung] */
 verl_l = 57;            // Verlängerung über das Rohrende hinaus

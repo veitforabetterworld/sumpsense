@@ -11,7 +11,7 @@ import sys
 import pcbnew
 
 HERE = __import__("os").path.dirname(__import__("os").path.abspath(__file__))
-PCB = f"{HERE}/sumpsense-16z.kicad_pcb"
+PCB = f"{HERE}/sumpsense-16z-internal.kicad_pcb"
 nm = pcbnew.FromMM
 
 # Ursprüngliche Zuleitung (Commit): 1 mm bis R21, dann 0,2 mm in Pin 32.

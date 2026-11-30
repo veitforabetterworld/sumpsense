@@ -25,7 +25,7 @@
  *     ss_protocol.h.
  *
  * Bauen: megaTinyCore 2.6.x, ATtiny1616, 10 MHz intern (läuft ab 2,7 V),
- * millis an. Siehe ../README.md.
+ * millis an. Siehe README.md im Repo-Wurzelverzeichnis.
  */
 #include <Wire.h>
 #include <ptc.h>

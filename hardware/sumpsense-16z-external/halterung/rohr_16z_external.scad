@@ -1,4 +1,4 @@
-// SumpSense-16z-v2: Rohr + bestückte Platine, Prüfung ob die Platine längs ins Rohr passt
+// SumpSense-16z-external: Rohr + bestückte Platine, Prüfung ob die Platine längs ins Rohr passt
 //
 // Platinenmodell: platine_modell.scad (Daten aus gen_platine.py)
 // Koordinaten: x = Rohr-/Platinenachse (0 = Platinenkante am Modul), y quer, z = 0 Platinenunterseite
@@ -19,7 +19,7 @@ rohr_di = 14.5;          // Innendurchmesser
 rohr_da = 16.0;          // Außendurchmesser
 rohr_ueberstand = 5;     // Rohr steht an beiden Enden über die Platine (inkl. Antenne) über
 // Lage der Rohrachse relativ zur Platine (y = quer, z über Platinenunterseite).
-// 1,03 mm = Mitte des kleinsten Hüllkreises des Querschnitts (siehe README.md)
+// 1,03 mm = Mitte des kleinsten Hüllkreises des Querschnitts (Ø 14,15 mm, pruef_querschnitt.py); zulässig 0,63 … 1,89 mm
 rohr_y = 0;
 rohr_z = 1.03;
 

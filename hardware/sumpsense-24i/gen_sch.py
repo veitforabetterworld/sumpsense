@@ -4,14 +4,14 @@
 
 Bauteile, Pads und Netze kommen aus sumpsense-24i.kicad_pcb; die Platine ist die Quelle.
 Symbole aus der KiCad-10-Bibliothek. Zeichenwerkzeuge (Symbol-Einbettung, Leitungen, Netznamen)
-teilt sich das Skript mit ../sumpsense-16z/gen_sch.py.
+teilt sich das Skript mit ../sumpsense-16z-internal/gen_sch.py.
 """
 
 import importlib.util
 import os
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-_spec = importlib.util.spec_from_file_location("sch16", os.path.join(HERE, "..", "sumpsense-16z", "gen_sch.py"))
+_spec = importlib.util.spec_from_file_location("sch16", os.path.join(HERE, "..", "sumpsense-16z-internal", "gen_sch.py"))
 base = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(base)
 

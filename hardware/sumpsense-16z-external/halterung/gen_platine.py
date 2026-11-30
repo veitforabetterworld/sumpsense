@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Erzeugt platine_16z_v2.scad aus ../sumpsense-16z-v2.kicad_pcb.
+"""Erzeugt platine_16z_external.scad aus ../sumpsense-16z-external.kicad_pcb.
 
 Koordinaten im SCAD-Modell:
   x = Längsachse, 0 = Platinenkante am Modul (Antennenende), +x Richtung E16
@@ -14,8 +14,8 @@ import os
 import re
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-PCB = os.path.join(HERE, "..", "sumpsense-16z-v2.kicad_pcb")
-OUT = os.path.join(HERE, "platine_16z_v2.scad")
+PCB = os.path.join(HERE, "..", "sumpsense-16z-external.kicad_pcb")
+OUT = os.path.join(HERE, "platine_16z_external.scad")
 
 # Bounding Boxes der KiCad-10-STEP-Modelle (x, y, Höhe) in Footprint-Koordinaten,
 # ausgelesen aus Capacitor_SMD/Resistor_SMD/Package_TO_SOT_SMD/Diode_SMD.3dshapes
@@ -109,7 +109,7 @@ def main():
     L = max(p[0] for p in outline)
     W = max(p[1] for p in outline) - min(p[1] for p in outline)
     with open(OUT, "w") as f:
-        f.write("// Automatisch erzeugt von gen_platine.py aus sumpsense-16z-v2.kicad_pcb, nicht von Hand ändern\n")
+        f.write("// Automatisch erzeugt von gen_platine.py aus sumpsense-16z-external.kicad_pcb, nicht von Hand ändern\n")
         f.write(f"pcb_thick = {thick};\npcb_len = {L};\npcb_w = {W};\n")
         f.write(f"pcb_outline = {[list(p) for p in outline]};\n")
         f.write(f"pcb_holes = {[[h[1], h[2], h[3]] for h in holes]};   // {[h[0] for h in holes]}\n")

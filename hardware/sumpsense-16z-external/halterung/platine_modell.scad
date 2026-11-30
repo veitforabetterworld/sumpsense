@@ -1,13 +1,13 @@
-// SumpSense-16z-v2: bestückte Platine als 3D-Modell (für rohr_16z_v2.scad und verlaengerung_16z_v2.scad)
-// Daten: platine_16z_v2.scad, erzeugt von gen_platine.py aus der .kicad_pcb
+// SumpSense-16z-external: bestückte Platine als 3D-Modell (für rohr_16z_external.scad und verlaengerung_16z_external.scad)
+// Daten: platine_16z_external.scad, erzeugt von gen_platine.py aus der .kicad_pcb
 // Koordinaten: x = Längsachse (0 = Platinenkante am Modul, +x Richtung E16), y quer, z = 0 Platinenunterseite
 
-include <platine_16z_v2.scad>
+include <platine_16z_external.scad>
 
 /* [Platine] */
 loet_h = 0.5;            // Lötzinn/Drahtansatz auf den Pads der Unterseite
 pad_cu = 0.035;          // Kupfer + Maske der Pads
-mit_schraube = false;    // M2.5-Schraubenkopf auf MH1 (Ø 6 mm laut README)
+mit_schraube = false;    // M2.5-Schraubenkopf auf MH1 (Ø 6 mm)
 schraube_dk = 6.0;
 schraube_k = 2.0;
 

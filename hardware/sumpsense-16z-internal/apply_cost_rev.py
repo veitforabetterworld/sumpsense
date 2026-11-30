@@ -6,7 +6,7 @@ import os
 import pcbnew
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-PCB = os.path.join(HERE, "sumpsense-16z.kicad_pcb")
+PCB = os.path.join(HERE, "sumpsense-16z-internal.kicad_pcb")
 
 mm = pcbnew.ToMM
 nm = pcbnew.FromMM

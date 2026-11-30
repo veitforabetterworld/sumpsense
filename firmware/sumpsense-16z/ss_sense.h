@@ -24,8 +24,8 @@
 
 #define SS_SENSE_TIMEOUT 0xFFFFFFFFu
 
-/* Platinenvariante: 1 = SumpSense-16z (ESP32-H2 + Quarz + Leiterantenne),
- * 2 = SumpSense-16z-v2 (ESP32-H2-MINI-1). Bauen mit -DSS_BOARD=2 oder hier ändern. */
+/* Platinenvariante: 1 = SumpSense-16z-internal (ESP32-H2 + Quarz + Leiterantenne),
+ * 2 = SumpSense-16z-external (ESP32-H2-MINI-1U). Bauen mit -DSS_BOARD=2 oder hier ändern. */
 #ifndef SS_BOARD
 #define SS_BOARD 1
 #endif

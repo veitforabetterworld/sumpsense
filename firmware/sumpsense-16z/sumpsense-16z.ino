@@ -19,7 +19,7 @@
  * Bauen: Arduino-ESP32 3.3.x, Board "ESP32H2 Dev Module",
  *   Zigbee mode: Zigbee ZCZR (coordinator/router),
  *   Partition Scheme: Zigbee ZCZR 4MB with spiffs, USB CDC On Boot: Enabled.
- * Siehe ../README.md.
+ * Siehe README.md im Repo-Wurzelverzeichnis.
  */
 #ifndef ZIGBEE_MODE_ZCZR
 #error "Zigbee mode: Zigbee ZCZR (coordinator/router) wählen"

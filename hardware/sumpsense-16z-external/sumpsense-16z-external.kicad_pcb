@@ -6863,8 +6863,8 @@
 			(justify mirror)
 		)
 	)
-	(gr_text "SUMPSENSE-16Z-V2"
-		(at 102.639 16.8 0)
+	(gr_text "SUMPSENSE-16Z-EXTERNAL"
+		(at 104.3 16.8 0)
 		(layer "B.SilkS")
 		(uuid "f4cf61bc-b15a-4463-a7e3-e0873529b698")
 		(effects

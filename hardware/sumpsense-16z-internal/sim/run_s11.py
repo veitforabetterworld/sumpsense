@@ -1,5 +1,8 @@
 #!/usr/bin/env python3
-"""TL + π am DN007-Feed: S11 @ 2,45 GHz → Bauteilwerte."""
+"""TL + π am DN007-Feed: S11 @ 2,45 GHz → Bauteilwerte.
+
+Näherung vor dem Ätzen, kein Ersatz für eine VNA-Messung. Aufruf: python3 sim/run_s11.py → sim/results.json
+"""
 
 from __future__ import annotations
 

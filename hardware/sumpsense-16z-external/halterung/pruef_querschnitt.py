@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # Gegenprobe mit dem KiCad-Export: Querschnitt (YZ-Projektion aller Punkte) gegen den Rohr-Innenkreis.
 # platine-kicad.stl erzeugen (KICAD10_3DMODEL_DIR = KiCad-10-3D-Bibliothek):
-#   kicad-cli pcb export stl -f -D KICAD10_3DMODEL_DIR=... --include-pads --user-origin 97.789x19mm -o halterung/platine-kicad.stl sumpsense-16z-v2.kicad_pcb
+#   kicad-cli pcb export stl -f -D KICAD10_3DMODEL_DIR=... --include-pads --user-origin 97.789x19mm -o halterung/platine-kicad.stl sumpsense-16z-external.kicad_pcb
 # Aufruf: python3 pruef_querschnitt.py platine-kicad.stl
 import struct,sys,math
 f=open(sys.argv[1],'rb').read()

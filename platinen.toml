@@ -34,41 +34,38 @@ stl_optionen = ["--backend=manifold"]
 "C47967030" = 270   # ESP32-H2-MINI-1: KiCad-U1 @ 90°, JLC-EasyEDA-Modell +270° -> CPL 0°
 "C49450282" = 0     # ESP32-H2-MINI-1U: JLC-Modell braucht keine Zusatzdrehung (Antennenseite oben bei 0°, Pin 1 oben links)
 
-[platinen.sumpsense-16z]
-pcb = "hardware/sumpsense-16z/sumpsense-16z.kicad_pcb"
+[platinen.sumpsense-16z-internal]
+pcb = "hardware/sumpsense-16z-internal/sumpsense-16z-internal.kicad_pcb"
 ohne_teil = ["E[0-9]*", "A1", "JP1"]        # Elektroden, Antenne, Pairing-Pads: Kupfer ohne Bauteil
 ohne_ebenen = ["B.Silkscreen"]               # Skala liegt oben
-readme_bild = "hardware/sumpsense-16z/preview/3d.png"
-readme_ansicht = "iso"
+readme_bild = "hardware/sumpsense-16z-internal/preview/3d.png"
 
-[platinen.sumpsense-16z-v2]
-pcb = "hardware/sumpsense-16z-v2/sumpsense-16z-v2.kicad_pcb"
+[platinen.sumpsense-16z-external]
+pcb = "hardware/sumpsense-16z-external/sumpsense-16z-external.kicad_pcb"
 ohne_teil = ["E[0-9]*", "A1", "JP1"]
 ohne_ebenen = ["F.Silkscreen"]               # Druck nur auf der Unterseite
 padmitte = ["C49450282"]                     # MINI-1U: JLC-Nullpunkt = Padfeldmitte, 2,7 mm neben dem Anker des MINI-1
-readme_bild = "hardware/sumpsense-16z-v2/preview/3d.png"
-readme_ansicht = "iso"
+readme_bild = "hardware/sumpsense-16z-external/preview/3d.png"
 
 [platinen.sumpsense-24i]
 pcb = "hardware/sumpsense-24i/sumpsense-24i.kicad_pcb"
 ohne_teil = ["E[0-9]*", "A1", "JP1"]
 readme_bild = "hardware/sumpsense-24i/preview/3d.png"
-readme_ansicht = "iso"
 
-# Halterung 16z-v2 (OpenSCAD): python tools/kicad/pft.py stl -> build/stl/
+# Halterung 16z-external (OpenSCAD): python tools/kicad/pft.py stl -> build/stl/
 [[stl]]
-name = "verlaengerung_16z_v2"
-scad = "hardware/sumpsense-16z-v2/halterung/verlaengerung_16z_v2.scad"
+name = "verlaengerung_16z_external"
+scad = "hardware/sumpsense-16z-external/halterung/verlaengerung_16z_external.scad"
 parameter = { part = "druck" }
 
 [[stl]]
 name = "sandwich_oben"
-scad = "hardware/sumpsense-16z-v2/halterung/sandwich_16z_v2.scad"
+scad = "hardware/sumpsense-16z-external/halterung/sandwich_16z_external.scad"
 parameter = { part = "oben" }
 
 [[stl]]
 name = "sandwich_unten"
-scad = "hardware/sumpsense-16z-v2/halterung/sandwich_16z_v2.scad"
+scad = "hardware/sumpsense-16z-external/halterung/sandwich_16z_external.scad"
 parameter = { part = "unten" }
 
 # JLC-Bibliotheksname in der BOM (gleiches Land Pattern wie der KiCad-Footprint)

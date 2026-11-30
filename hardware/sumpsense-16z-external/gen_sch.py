@@ -2,10 +2,10 @@
 
   python3 gen_sch.py
 
-Netze und Pads kommen aus sumpsense-16z.kicad_pcb, die Symbole aus der
-KiCad-10-Bibliothek (nur der ESP32-H2 ist ein eigenes Symbol, die Bibliothek hat
-keins). Die Anordnung ist nach Funktionsblöcken: Versorgung, Ventil, Mikrocontroller,
-Quarz, Antenne, USB/Flash, Stufen. Verbindungen über Versorgungssymbole und
+Netze und Pads kommen aus sumpsense-16z-external.kicad_pcb, die Symbole aus der
+KiCad-10-Bibliothek (nur das ESP32-H2-MINI-1 ist ein eigenes Symbol, die Bibliothek hat
+keins). Die Anordnung ist nach Funktionsblöcken: Versorgung, Ventil, Modul,
+EN, USB/Flash, Stufen. Verbindungen über Versorgungssymbole und
 beschriftete Netze, kurze Strecken als Leitung.
 """
 
@@ -14,9 +14,9 @@ import re
 import uuid
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-OUT = os.path.join(HERE, "sumpsense-16z.kicad_sch")
-PCB = os.path.join(HERE, "sumpsense-16z.kicad_pcb")
-PROJECT = "sumpsense-16z"
+OUT = os.path.join(HERE, "sumpsense-16z-external.kicad_sch")
+PCB = os.path.join(HERE, "sumpsense-16z-external.kicad_pcb")
+PROJECT = "sumpsense-16z-external"
 LIBDIRS = [
     os.path.join(os.environ.get("LOCALAPPDATA", ""), "Programs", "KiCad", "10.0", "share", "kicad", "symbols"),
     os.path.join(os.environ.get("ProgramFiles", r"C:\Program Files"), "KiCad", "10.0", "share", "kicad", "symbols"),
@@ -116,54 +116,55 @@ def pins_of(symtext):
     return {p[7]: (float(p[2]), float(p[3]), float(p[4])) for p in PIN_RE.findall(symtext)}
 
 
-# ---------------------------------------------------------------- eigenes ESP32-H2-Symbol
-H2_LEFT = [  # (pin, name) von oben nach unten, None = Lücke
-    ("1", "VDD3P3"), ("2", "VDD3P3"), ("27", "VDD3P3"), ("30", "VDD3P3"), ("31", "VDD3P3"),
-    ("9", "VDDPST1"), ("20", "VDDPST2"), ("18", "VBAT"), ("19", "VDDA_PMU"), ("17", "CHIP_EN"),
-    None, ("29", "XTAL_P"), ("28", "XTAL_N"), None, ("32", "ANT"), None,
-    ("26", "GPIO27/USB_D+"), ("25", "GPIO26/USB_D-"),
+# ---------------------------------------------------------------- eigenes Modul-Symbol
+MOD_LEFT = [  # (pin, name, typ) von oben nach unten, None = Lücke
+    ("3", "3V3", "power_in"), ("15", "VBAT", "passive"), ("8", "EN", "input"), None,
+    ("27", "IO27/USB_D+", "bidirectional"), ("26", "IO26/USB_D-", "bidirectional"),
 ]
-H2_RIGHT = [
-    ("3", "GPIO0"), ("4", "GPIO1"), ("5", "GPIO2/MTMS"), ("6", "GPIO3/MTDO"), ("7", "GPIO4/MTCK"),
-    ("8", "GPIO5/MTDI"), None, ("10", "GPIO8"), ("11", "GPIO9"), ("12", "GPIO10"), ("13", "GPIO11"),
-    ("14", "GPIO12"), ("15", "GPIO13/XTAL_32K_P"), ("16", "GPIO14/XTAL_32K_N"), None,
-    ("21", "GPIO22"), ("22", "GPIO23/U0RXD"), ("23", "GPIO24/U0TXD"), ("24", "GPIO25"),
+MOD_RIGHT = [
+    ("9", "IO0"), ("10", "IO1"), ("5", "IO2"), ("6", "IO3"), ("18", "IO4"), ("19", "IO5"), None,
+    ("22", "IO8"), ("23", "IO9"), ("20", "IO10"), ("21", "IO11"), ("16", "IO12"), ("12", "IO13"), ("13", "IO14"), None,
+    ("24", "IO22"), ("30", "IO23/RXD0"), ("31", "IO24/TXD0"), ("25", "IO25"),
 ]
+MOD_GND = ["1", "2", "11", "14"] + [str(n) for n in range(36, 54)]
+MOD_NC = ["4", "7", "17", "28", "29", "32", "33", "34", "35"]
 
 
 def h2_symbol():
-    rows = max(len(H2_LEFT), len(H2_RIGHT))
+    rows = max(len(MOD_LEFT), len(MOD_RIGHT))
     top = (rows - 1) / 2 * 2.54
     w = 17.78
     pins = []
 
-    def pin(num, name, x, y, ang, etype):
+    def pin(num, name, x, y, ang, etype, hide=False):
+        hid = " (hide yes)" if hide else ""
         pins.append(
-            f'\t\t\t(pin {etype} line (at {x:.2f} {y:.2f} {ang}) (length 2.54)\n'
+            f'\t\t\t(pin {etype} line (at {x:.2f} {y:.2f} {ang}) (length 2.54){hid}\n'
             f'\t\t\t\t(name "{name}" (effects (font (size 1.27 1.27))))\n'
             f'\t\t\t\t(number "{num}" (effects (font (size 1.27 1.27))))\n\t\t\t)')
 
-    for i, e in enumerate(H2_LEFT):
+    for i, e in enumerate(MOD_LEFT):
         if e:
-            num, name = e
-            et = "power_in" if name.startswith(("VDD", "VBAT")) else ("input" if name == "CHIP_EN" else "bidirectional")
-            pin(num, name, -w - 2.54, top - i * 2.54, 0, et)
-    for i, e in enumerate(H2_RIGHT):
+            pin(e[0], e[1], -w - 2.54, top - i * 2.54, 0, e[2])
+    for i, e in enumerate(MOD_RIGHT):
         if e:
             pin(e[0], e[1], w + 2.54, top - i * 2.54, 180, "bidirectional")
-    pin("33", "GND", 0, -top - 5.08, 90, "power_in")
+    for k, n in enumerate(MOD_GND):                 # gestapelt, nur der erste sichtbar
+        pin(n, "GND", 0, -top - 5.08, 90, "power_in", hide=k > 0)
+    for k, n in enumerate(MOD_NC):
+        pin(n, "NC", -w + 2.54 + 1.27 * k, -top - 2.54, 90, "no_connect", hide=True)
     body = (f'\t\t\t(rectangle (start {-w:.2f} {top + 2.54:.2f}) (end {w:.2f} {-top - 2.54:.2f})\n'
             '\t\t\t\t(stroke (width 0.254) (type default)) (fill (type background)))')
     return (
-        '\t\t(symbol "zig:ESP32-H2"\n'
+        '\t\t(symbol "zig:ESP32-H2-MINI-1"\n'
         '\t\t\t(pin_names (offset 1.016)) (exclude_from_sim no) (in_bom yes) (on_board yes)\n'
         f'\t\t\t(property "Reference" "U" (at {-w:.2f} {top + 3.81:.2f} 0) (effects (font (size 1.27 1.27)) (justify left)))\n'
-        f'\t\t\t(property "Value" "ESP32-H2" (at {w:.2f} {top + 3.81:.2f} 0) (effects (font (size 1.27 1.27)) (justify right)))\n'
+        f'\t\t\t(property "Value" "ESP32-H2-MINI-1" (at {w:.2f} {top + 3.81:.2f} 0) (effects (font (size 1.27 1.27)) (justify right)))\n'
         '\t\t\t(property "Footprint" "" (at 0 0 0) (effects (font (size 1.27 1.27)) (hide yes)))\n'
-        '\t\t\t(property "Datasheet" "https://www.espressif.com/sites/default/files/documentation/esp32-h2_datasheet_en.pdf" (at 0 0 0) (effects (font (size 1.27 1.27)) (hide yes)))\n'
-        '\t\t\t(property "Description" "ESP32-H2, QFN32 4x4, Pinbelegung nach Datenblatt v1.3" (at 0 0 0) (effects (font (size 1.27 1.27)) (hide yes)))\n'
-        '\t\t\t(symbol "ESP32-H2_0_1"\n' + body + '\n\t\t\t)\n'
-        '\t\t\t(symbol "ESP32-H2_1_1"\n' + "\n".join(pins) + '\n\t\t\t)\n'
+        '\t\t\t(property "Datasheet" "https://documentation.espressif.com/esp32-h2-mini-1_mini-1u_datasheet_en.pdf" (at 0 0 0) (effects (font (size 1.27 1.27)) (hide yes)))\n'
+        '\t\t\t(property "Description" "ESP32-H2-MINI-1(-H4S): Modul mit 32-MHz-Quarz und PCB-Antenne" (at 0 0 0) (effects (font (size 1.27 1.27)) (hide yes)))\n'
+        '\t\t\t(symbol "ESP32-H2-MINI-1_0_1"\n' + body + '\n\t\t\t)\n'
+        '\t\t\t(symbol "ESP32-H2-MINI-1_1_1"\n' + "\n".join(pins) + '\n\t\t\t)\n'
         '\t\t\t(embedded_fonts no)\n\t\t)')
 
 
@@ -197,7 +198,7 @@ class Sheet:
 
     def lib(self, lib_id):
         if lib_id not in self.libs:
-            t = h2_symbol() if lib_id == "zig:ESP32-H2" else "\t\t" + flat_symbol(lib_id).replace("\n\t", "\n\t\t")
+            t = h2_symbol() if lib_id == "zig:ESP32-H2-MINI-1" else "\t\t" + flat_symbol(lib_id).replace("\n\t", "\n\t\t")
             self.libs[lib_id] = t
             self.pins[lib_id] = pins_of(t)
         return self.pins[lib_id]
@@ -332,6 +333,9 @@ class Sheet:
         else:
             self.label(net, ex, ey, ox, oy)
 
+    def noconnect(self, x, y):
+        self.items.append(f'\t(no_connect (at {x:.2f} {y:.2f}) (uuid "{uid(f"nc{x},{y}")}"))')
+
     def text(self, s, x, y, size=2.0, bold=True):
         self.items.append(f'\t(text "{s}" (exclude_from_sim no) (at {x:.2f} {y:.2f} 0) '
                           f'(effects (font (size {size} {size}){" (bold yes)" if bold else ""}) (justify left)) '
@@ -344,27 +348,27 @@ class Sheet:
 
 
 def build(sh):
-    """Ein zusammenhängendes Schaltbild: ESP32-H2 in der Mitte, alles per Leitung angeschlossen.
+    """Ein zusammenhängendes Schaltbild: ESP32-H2-MINI-1 in der Mitte, alles per Leitung angeschlossen.
 
-    Links oben die Versorgung (J1 -> XC6206 -> 3,3-V-Schiene an den Chip), links das Ventil,
-    links unten Quarz, Antenne und USB, rechts der Fächer GPIO -> 100k -> Elektrode.
-    Masse über GND-Symbole, Netznamen stehen als Beschriftung an den Leitungen.
+    Links oben die Versorgung (J1 -> XC6206 -> 3,3-V-Schiene ans Modul), links das Ventil,
+    EN-Beschaltung und USB, rechts der Fächer GPIO -> 100k -> Elektrode.
+    Quarz und Antenne sitzen im Modul.
     """
     W, J, N = sh.wire, sh.junction, sh.netname
 
     def gnd(ref, pin, length=2.54):
         sh.tie(ref, pin, length)
 
-    # ------------------------------------------------ Mikrocontroller
+    # ------------------------------------------------ Modul
     X0, Y0 = 200.66, 119.38
-    u = sh.place("U1", "zig:ESP32-H2", X0, Y0, 0, ref_off=(-17.78, -26.67), val_off=(7.62, -26.67))
-    xl, xr = u["1"][0], u["3"][0]
+    u = sh.place("U1", "zig:ESP32-H2-MINI-1", X0, Y0, 0, ref_off=(-17.78, -26.67), val_off=(7.62, -26.67))
+    xl, xr = u["3"][0], u["9"][0]
     assert (xl, xr) == (180.34, 220.98), (xl, xr)
-    gnd("U1", "33")
+    gnd("U1", "1")
+    sh.noconnect(*u["15"][:2])
 
     # ------------------------------------------------ Versorgung 5 V -> 3,3 V
-    sh.place("J1", "Connector:Conn_01x03_Pin", 30.48, 40.64, 270, ref_off=(-6.35, -3.81), val_off=(1.27, -3.81),
-             )
+    sh.place("J1", "Connector:Conn_01x03_Pin", 30.48, 40.64, 270, ref_off=(-6.35, -3.81), val_off=(1.27, -3.81))
     j1 = {p: sh.pt("J1", p)[:2] for p in "123"}
     assert j1 == {"1": (33.02, 45.72), "2": (30.48, 45.72), "3": (27.94, 45.72)}, j1
     W(j1["1"], (33.02, 48.26), (33.02, 50.8))
@@ -394,88 +398,46 @@ def build(sh):
     J(30.48, YD)
     N("DRAIN", 35.56, YD)
     sh.power("GND", *q["2"])
-    # Gate: vom GPIO0 über den Chip nach links, unter Q1 durch, R23 nach GND
+    # Gate: vom GPIO0 über das Modul nach links, unter Q1 durch, R23 nach GND
     YG = 88.9
-    W(u["3"][:2], (223.52, u["3"][1]), (223.52, YG), (60.96, YG), (60.96, 101.6), (38.1, 101.6), (38.1, YG), q["1"])
+    W(u["9"][:2], (223.52, u["9"][1]), (223.52, YG), (60.96, YG), (60.96, 101.6), (38.1, 101.6), (38.1, YG), q["1"])
     sh.place("R23", "Device:R", 38.1, 105.41, 0, ref_off=(-6.35, -1.27), val_off=(-6.35, 1.27))
     J(38.1, 101.6)
     gnd("R23", "2")
     N("GATE", 101.6, YG)
-    # 3,3 V
-    sh.place("R22", "Device:R", 88.9, YB, 90, ref_off=(-3.81, -2.54), val_off=(0.64, -2.54))
-    r22 = {p: sh.pt("R22", p)[:2] for p in "12"}
-    assert r22 == {"1": (85.09, YB), "2": (92.71, YB)}, r22
-    W(u2["2"][:2], r22["1"])
-    N("VOUT", 79.38, YB)
-    XR = 172.72                     # Versorgungsschiene am Chip
-    taps = [r22["2"], (96.52, YB), (101.6, YB), (127.0, YB), (149.86, YB), (160.02, YB), (XR, YB)]
-    sh.pflag(127.0, YB)
+    # 3,3 V: U2 -> C4 -> Modul (Pin 3)
+    XR = 172.72                     # Versorgungsschiene am Modul
+    taps = [u2["2"][:2], (96.52, YB), (101.6, YB), (127.0, YB), (XR, YB)]
+
     W(*taps)
     for t in taps[1:-1]:
         J(*t)
     sh.power("+3V3", 96.52, YB)
-    for ref, x in (("C4", 101.6), ("C5", 149.86), ("C6", 160.02)):
-        sh.place(ref, "Device:C", x, YB + 3.81, 0)
-        gnd(ref, "2")
-    rail = ["1", "2", "27", "30", "31", "9", "20", "18", "19", "17"]
-    ys = [u[p][1] for p in rail]
-    W((XR, YB), *[(XR, y) for y in ys])
-    for p in rail:
-        W(u[p][:2], (XR, u[p][1]))
-    for y in ys[:-1]:
-        J(XR, y)
+    sh.place("C4", "Device:C", 101.6, YB + 3.81, 0)
+    gnd("C4", "2")
+    W((XR, YB), (XR, u["3"][1]), u["3"][:2])
 
-    # ------------------------------------------------ Quarz
-    yxp, yxn = u["29"][1], u["28"][1]
-    sh.place("R20", "Device:R", 165.1, yxp, 90, ref_off=(-3.81, -2.54), val_off=(0.64, -2.54))
-    r20 = {p: sh.pt("R20", p)[:2] for p in "12"}
-    W(u["29"][:2], r20["2"])
-    N("XTAL_PIN", 169.55, yxp)
-    YQ = 142.24
-    sh.place("Y1", "Device:Crystal_GND24", 152.4, YQ, 0, ref_off=(-5.08, -4.45), val_off=(-0.64, -4.45))
-    y1 = {p: sh.pt("Y1", p)[:2] for p in "123"}
-    assert y1 == {"1": (148.59, YQ), "3": (156.21, YQ), "2": (152.4, 147.32)}, y1
-    gnd("Y1", "2")
-    W(r20["1"], (142.24, yxp), (142.24, YQ), y1["1"])
-    W(u["28"][:2], (162.56, yxn), (162.56, YQ), y1["3"])
-    N("XTAL_P", 146.05, yxp)
-    N("XTAL_N", 166.37, yxn)
-    for ref, x in (("C1", 142.24), ("C2", 162.56)):
-        sh.place(ref, "Device:C", x, YQ + 3.81, 180, ref_off=(6.35, -1.27), val_off=(7.62, 1.27))
-        J(x, YQ)
-        gnd(ref, "1")
+    # ------------------------------------------------ EN: R19 nach 3,3 V, C6 nach GND (Einschaltverzögerung)
+    ye = u["8"][1]
+    XEN = 160.02
+    W(u["8"][:2], (XEN, ye))
+    J(XEN, ye)
+    sh.place("R19", "Device:R", XEN, ye - 3.81, 0, ref_off=(-6.35, -1.27), val_off=(-6.35, 1.27))
+    sh.power("+3V3", *sh.pt("R19", "1")[:2])
+    sh.place("C6", "Device:C", XEN, ye + 3.81, 0, ref_off=(-6.35, -1.27), val_off=(-6.35, 1.27))
+    gnd("C6", "2")
+    N("EN", 165.1, ye)
 
-    # ------------------------------------------------ Antenne (DN007 + π, C7/C8 = 1 pF C0G)
-    ya = u["32"][1]
-    YA = 182.88
-    W(u["32"][:2], (172.72, ya), (172.72, YA), (167.64, YA))
-    J(167.64, YA)
-    sh.place("C8", "Device:C", 167.64, YA + 3.81, 180, ref_off=(6.35, -1.27), val_off=(7.62, 1.27), value="1pF")
-    gnd("C8", "1")
-    sh.place("R21", "Device:R", 160.02, YA, 90, ref_off=(-3.81, -2.54), val_off=(0.64, -2.54))
-    r21 = {p: sh.pt("R21", p)[:2] for p in "12"}
-    W((167.64, YA), r21["2"])
-    W(r21["1"], (156.21, YA))
-    J(156.21, YA)
-    sh.place("C7", "Device:C", 156.21, YA + 3.81, 180, ref_off=(6.35, -1.27), val_off=(7.62, 1.27), value="1pF")
-    gnd("C7", "1")
-    sh.place("A1", "Device:Antenna_Shield", 149.86, 165.1, 0, ref_off=(-8.89, -2.54), val_off=(-8.89, 0))
-    a1 = {p: sh.pt("A1", p)[:2] for p in "12"}
-    W((156.21, YA), (149.86, YA), a1["1"])
-    gnd("A1", "2")
-    N("ANT_PIN", 172.72, 160.0, vertical=True)
-    N("RF", 149.86, 172.72, vertical=True)
-
-    # ------------------------------------------------ USB
+    # ------------------------------------------------ USB (Lötpads J3 auf der Unterseite)
     YU = 193.04
     sh.place("J3", "Connector:Conn_01x02_Pin", 157.48, YU, 0, ref_off=(-2.54, -2.54), val_off=(-7.62, 5.08))
-    W(u["26"][:2], (175.26, u["26"][1]), (175.26, YU), sh.pt("J3", "1")[:2])
-    W(u["25"][:2], (177.8, u["25"][1]), (177.8, YU + 2.54), sh.pt("J3", "2")[:2])
+    W(u["27"][:2], (175.26, u["27"][1]), (175.26, YU), sh.pt("J3", "1")[:2])
+    W(u["26"][:2], (177.8, u["26"][1]), (177.8, YU + 2.54), sh.pt("J3", "2")[:2])
     N("USB_P", 163.83, YU)
     N("USB_N", 163.83, YU + 2.54)
 
     # ------------------------------------------------ Fächer GPIO -> 100k -> Elektrode
-    order = ["4", "5", "6", "7", "8", "10", "11", "12", "13", "14", "15", "16", "21", "22", "23", "24"]
+    order = ["10", "5", "6", "18", "19", "22", "23", "20", "21", "16", "12", "13", "24", "30", "31", "25"]
     nets = {p: sh.net_of("U1", p) for p in order}
     rref = {}
     for k in range(1, 17):
@@ -515,19 +477,18 @@ def build(sh):
             J(XJ, t[p])
             sh.power("+3V3", *sh.pt(pr, "2")[:2])
         if net == "IO9":
-            # JP1 PAIR auf Platine (zig:pair_pads), Schaltplan nur symbolisch
-            sh.place("JP1", "Connector_Generic:Conn_01x02", XJ + 5.08, t[p] + 10.16, 0, ref_off=(-5.08, -2.54), val_off=(-5.08, 3.81))
-            p1, p2 = (sh.pt("JP1", "1")[:2], sh.pt("JP1", "2")[:2])
-            W((XJ, t[p]), p1)
-            sh.power("GND", *p2)
+            # JP1 PAIR: ein Lötpad auf der Unterseite, direkt neben dem GND-Pad von J1 (zig:solder_pad)
+            sh.place("JP1", "Connector_Generic:Conn_01x01", XJ + 5.08, t[p] + 10.16, 180, ref_off=(2.54, -2.54), val_off=(2.54, 2.54))
+            pi = sh.pt("JP1", "1")[:2]
+            W((XJ, t[p]), (XJ, pi[1]), pi)
 
     # ------------------------------------------------ Hinweise, Mechanik
     notes = [
-        "J1: 5 V an Pin 5V, Magnetventil zwischen 5V und VLV. Q1 schaltet nach GND, D1 = Freilaufdiode, R23 hält das Gate aus.",
-        "U2 XC6206: 200 mA; der H2 zieht beim Senden (+20 dBm) bis 140 mA. R22 = 0-Ohm-Brücke. CHIP_EN direkt an 3,3 V.",
-        "Quarz 32 MHz: R20 = 0 Ohm (statt 24 nH), C1/C2 = 12 pF C0G. Antenne A1 = TI DN007; π R21 (0R), C7 und C8 je 1 pF C0G (C1550); Zuleitung 1,0 mm, letzte 0,28 mm in Pin 32.",
-        "R1-R16 je 100k in Serie zu den Elektroden. E1 an der Linie MAX, E16 an der Spitze.",
-        "JP1 PAIR: GPIO9 und GND loeten/kurzschliessen (wie frueher SW1). 6 s = neu pairen, 12 s = Werksreset. Beim Einschalten: GPIO9 = 0, GPIO8 = 1 -> Download.",
+        "J1: Lötpads GND, VLV, 5V auf der Unterseite am Antennenende; 5 V an 5V, Magnetventil zwischen 5V und VLV. Q1 schaltet nach GND, D1 = Freilaufdiode, R23 hält das Gate aus.",
+        "U2 XC6206: 200 mA; das Modul zieht beim Senden bis 140 mA. C4 10 uF am Modul. EN: R19 10k / C6 1 uF (Einschaltverzögerung).",
+        "U1 ESP32-H2-MINI-1-H4S: 32-MHz-Quarz und PCB-Antenne im Modul. VBAT bleibt offen (im Modul an 3V3). Antennenende an der Platinenkante, darunter kein Kupfer.",
+        "R1-R16 je 100k in Serie zu den Elektroden. E1 an der Linie MAX, E16 an der Spitze. GPIO-Zuordnung siehe Netznamen.",
+        "J3 (D+, D-) und JP1 PAIR sind Lötpads in derselben Reihe am Antennenende. PAIR mit dem GND-Pad daneben brücken = GPIO9 auf GND: 6 s = neu pairen, 12 s = Werksreset, beim Einschalten = Download.",
     ]
     for i, n in enumerate(notes):
         sh.text(n, 20.32, 215.9 + i * 3.81, 1.27, False)
@@ -541,8 +502,8 @@ def main():
     text = (
         "(kicad_sch\n\t(version 20250114)\n\t(generator \"gen_sch\")\n\t(generator_version \"10.0\")\n"
         f'\t(uuid "{ROOT}")\n\t(paper "A3")\n'
-        "\t(title_block\n\t\t(title \"SumpSense-16z\")\n\t\t(rev \"2\")\n"
-        "\t\t(comment 1 \"ESP32-H2, 16 Stufen, Ventil. Netze aus der Platine\")\n\t)\n"
+        "\t(title_block\n\t\t(title \"SumpSense-16z-external\")\n\t\t(rev \"2\")\n"
+        "\t\t(comment 1 \"ESP32-H2-MINI-1, 16 Stufen, Ventil. Netze aus der Platine\")\n\t)\n"
         f"\t(lib_symbols\n{libs}\n\t)\n"
         + "\n".join(sh.items)
         + f'\n\t(sheet_instances\n\t\t(path "/" (page "1"))\n\t)\n\t(embedded_fonts no)\n)\n'
