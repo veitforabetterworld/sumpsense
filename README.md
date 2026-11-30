@@ -44,7 +44,7 @@ Gerber-ZIP, BOM und CPL erzeugen (siehe [Fertigungsdaten](#fertigungsdaten-erzeu
 | Platine | Ordner | Toolchain |
 |---|---|---|
 | `sumpsense-24i` | [`firmware/sumpsense-24i/`](firmware/sumpsense-24i/) | [megaTinyCore](https://github.com/SpenceKonde/megaTinyCore) 2.6.x |
-| `sumpsense-16z-internal`, `-16z-external` | [`firmware/sumpsense-16z/`](firmware/sumpsense-16z/) | [arduino-esp32](https://github.com/espressif/arduino-esp32) 3.3.x, Zigbee ZCZR |
+| `sumpsense-16z-internal`, `-16z-external` | [`firmware/sumpsense-16z/`](firmware/sumpsense-16z/) | [arduino-esp32](https://github.com/espressif/arduino-esp32) 3.3.x, Zigbee oder Matter über Thread |
 
 **`sumpsense-24i`:** I²C wie der Seeed-Sensor, je 12 Bytes von 0x77 und 0x78 (0 = trocken, 0xFF = nass). Nasse Stufen am Stück × 5 mm ergeben den Füllstand. Rohwerte ab Register 0x10, Trocken-Kalibrierung: 0x7F = `0xCA` (Details in `ss_protocol.h`).
 
@@ -57,18 +57,28 @@ arduino-cli compile -b megaTinyCore:megaavr:atxy6:chip=1616,clock=10internal --o
 UPDI_PORT=/dev/ttyACM0 ./flash.sh u1 && UPDI_PORT=/dev/ttyACM0 ./flash.sh u2
 ```
 
-**`sumpsense-16z-internal`, `-16z-external`:** Zigbee-3.0-Router mit Wasserstand (mm), Ventil, Gieß-Automatik, unterer und oberer Schwelle, Störungsmeldung und OTA. Für `16z-external` zusätzlich `--build-property "compiler.cpp.extra_flags=-DSS_BOARD=2"`; OTA trennt die beiden Platinen über den Image-Typ (0x1011 internal / 0x1012 external).
+**`sumpsense-16z-internal`, `-16z-external`:** eine Firmware für beide Platinen mit Wasserstand, Ventil, Gieß-Automatik, unterer und oberer Schwelle und Störungsmeldung. Platine, Funk und Betriebsart wählt das Build-Skript:
+
+| Funk, Betriebsart | Versorgung | Verhalten |
+|---|---|---|
+| `zigbee router` | Netzteil 5 V oder 3,3 V | Zigbee-Router, misst jede Sekunde, OTA (Image-Typ 0x1011 internal / 0x1012 external) |
+| `zigbee schlaf` | Akku 3,3 V | schlafendes Endgerät: misst alle 5 min im Tiefschlaf, regelt selbst, funkt nur bei Änderung oder stündlich, beim Gießen wach bis das Ventil zu ist; kein OTA |
+| `thread router` | Netzteil 5 V oder 3,3 V | Matter über Thread: Wasserstand als Feuchte in % (100 % = 80 mm), Ventil als Water Valve, Automatik als Steckdose, Störung als Kontaktsensor (offen = Störung); Schwellen nur über USB; kein OTA |
 
 ```bash
 cd firmware
-arduino-cli compile -b "esp32:esp32:esp32h2:ZigbeeMode=zczr,PartitionScheme=zigbee_zczr,CDCOnBoot=cdc" --output-dir sumpsense-16z/build sumpsense-16z
+./build-16z.sh external zigbee schlaf
 ```
 
-Erstes Flashen: PAIR mit GND brücken, 5 V anlegen, PAIR öffnen, USB an D+/D−, dann hochladen. Danach über USB oder OTA (Zigbee2MQTT).
+Ergebnis in `sumpsense-16z/build/<platine>-<funk>-<betriebsart>/`. Im Betrieb `schlaf` kommen Befehle aus dem Netz (Ventil, Automatik, Schwellen) nur an, solange der Sensor wach ist: PAIR kurz brücken hält ihn 2 min wach, ebenso das Einschalten.
+
+Erstes Flashen: PAIR mit GND brücken, Versorgung anlegen, PAIR öffnen, USB an D+/D−, dann hochladen. Danach über USB oder bei `zigbee router` auch OTA (Zigbee2MQTT).
 
 ```bash
-arduino-cli upload -b "esp32:esp32:esp32h2:ZigbeeMode=zczr,PartitionScheme=zigbee_zczr,CDCOnBoot=cdc" -p /dev/ttyACM0 sumpsense-16z
+./build-16z.sh external thread router upload /dev/ttyACM0
 ```
+
+**USB-Konsole** (115200 Bd, alle Varianten): `unten <mm>`, `oben <mm>`, `laufzeit <s>`, `auto 0|1`, `status`. Die Werte bleiben gespeichert.
 
 ### Pairing und Bedienung
 
@@ -80,13 +90,14 @@ arduino-cli upload -b "esp32:esp32:esp32h2:ZigbeeMode=zczr,PartitionScheme=zigbe
 | 12 s | Werksreset |
 | beim Einschalten | Download-Modus (nur bei leerem Flash) |
 
-Neues Gerät: am Koordinator *Permit join*, dann Sensor einschalten.
+Neues Gerät, Zigbee: am Koordinator *Permit join*, dann Sensor einschalten. Thread: in der Home-Assistant-App *Matter-Gerät hinzufügen* mit dem Matter-Code, den der Sensor beim Start und bei PAIR kurz auf der USB-Konsole ausgibt (braucht einen Thread-Border-Router).
 
 ### Smart Home
 
 <img src="firmware/assets/ha-dashboard.png" alt="Home Assistant: Wasserstand, Ventil, Automatik, Schwellen" width="560">
 
 - **Home Assistant (ZHA):** direkt, mit Stand, Ventil, Automatik und Schwellen.
+- **Home Assistant (Matter, Thread-Variante):** über die Matter-Integration, Schwellen nur per USB-Konsole.
 - **Zigbee2MQTT:** Konverter [`firmware/sumpsense-16z/z2m/sumpsense-16z.mjs`](firmware/sumpsense-16z/z2m/sumpsense-16z.mjs) nach `data/external_converters/` legen.
 
 ## Halterung (16z-external)
