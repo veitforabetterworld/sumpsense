@@ -9,10 +9,12 @@ Alle Platinen sind 14 mm breit, 1,6 mm dick und passen längs ins Rohr (Ø 14,5 
 | Platine | mm | Stufen | Bus | Versorgung |
 |---|---|---|---|---|
 | <img src="hardware/sumpsense-24i/preview/3d.png" width="240"><br>[`sumpsense-24i`](hardware/sumpsense-24i/) | 14 × 141 | 24 | I²C | 3,3–5 V |
-| <img src="hardware/sumpsense-16z-internal/preview/3d.png" width="213"><br>[`sumpsense-16z-internal`](hardware/sumpsense-16z-internal/)<br>Antenne auf der Platine | 14 × 125 | 16 | Zigbee + Ventil | 5 V oder 3,3 V |
-| <img src="hardware/sumpsense-16z-external/preview/3d.png" width="179"><br>[`sumpsense-16z-external`](hardware/sumpsense-16z-external/)<br>externe Antenne | 14 × 100 | 16 | Zigbee + Ventil | 5 V oder 3,3 V |
+| <img src="hardware/sumpsense-16s-internal/preview/3d.png" width="213"><br>[`sumpsense-16s-internal`](hardware/sumpsense-16s-internal/)<br>Antenne auf der Platine | 14 × 125 | 16 | Zigbee oder Thread + Ventil | 5 V oder 3,3 V |
+| <img src="hardware/sumpsense-16s-external/preview/3d.png" width="179"><br>[`sumpsense-16s-external`](hardware/sumpsense-16s-external/)<br>externe Antenne | 14 × 100 | 16 | Zigbee oder Thread + Ventil | 5 V oder 3,3 V |
+| <img src="hardware/sumpsense-16s-internal-solar/preview/3d.png" width="239"><br>[`sumpsense-16s-internal-solar`](hardware/sumpsense-16s-internal-solar/)<br>wie internal, mit Solarlader | 14 × 140,3 | 16 | Zigbee oder Thread + Ventil | Solarzellen + LiFePO4, oder 5 V / 3,3 V |
+| <img src="hardware/sumpsense-16s-external-solar/preview/3d.png" width="204"><br>[`sumpsense-16s-external-solar`](hardware/sumpsense-16s-external-solar/)<br>wie external, mit Solarlader | 14 × 120 | 16 | Zigbee oder Thread + Ventil | Solarzellen + LiFePO4, oder 5 V / 3,3 V |
 
-`16z-internal` und `16z-external` haben dieselbe Firmware und dieselben Funktionen. `16z-internal` trägt den nackten ESP32-H2 mit Quarz und Leiterantenne auf der Platine. `16z-external` ist kürzer und nutzt ein Funkmodul für eine externe Antenne (Quarz und Funkzulassung im Modul).
+Die 16s-Platinen ("s" für smart) haben dieselbe Firmware und dieselben Funktionen. `16s-internal` trägt den nackten ESP32-H2 mit Quarz und Leiterantenne auf der Platine. `16s-external` ist kürzer und nutzt ein Funkmodul für eine externe Antenne (Quarz und Funkzulassung im Modul). Die `-solar`-Varianten sind am Kopf länger und tragen zusätzlich einen Solarlader für eine LiFePO4-Zelle, siehe [Solarlader](#solarlader-16s--solar).
 
 ## Anschluss
 
@@ -24,27 +26,53 @@ Alle Platinen sind 14 mm breit, 1,6 mm dick und passen längs ins Rohr (Ø 14,5 
 | SCL, SDA | I²C, Pull-ups auf der Platine; Adressen **0x77** (Spitze) und **0x78** (Kopf) |
 | UPDI U1, UPDI U2 | nur zum Flashen der beiden ATtiny |
 
-**`sumpsense-16z-internal`** (J1, J3, JP1) und **`sumpsense-16z-external`** (Lötpads auf der Unterseite unter dem Modul)
+**`sumpsense-16s-internal`** (Lötlöcher J1, J3, J4, Pads JP1) und **`sumpsense-16s-external`** (Lötpads auf der Unterseite unter dem Modul; PAIR sitzt in der Ecke neben D+/D−)
 
 | Anschluss | Was dran kommt |
 |---|---|
-| GND, 5V | 5-V-Versorgung, mit geschlossener Lötbrücke **3.3V** stattdessen 3,0–3,6 V |
-| 5V, VLV | Magnetventil für die Versorgungsspannung, also 5 V bzw. 3,3 V (Freilaufdiode auf der Platine) |
+| GND, 5V | 5-V-Versorgung **oder** |
+| GND, 3V3 | 3,0–3,6 V (z. B. LiFePO4-Zelle, 3,3-V-Netzteil); 5V dann offen lassen |
+| 5V, VLV | Magnetventil (Freilaufdiode auf der Platine): an 5 V mit 5 V, an 3V3 mit rund 3,0 V (über D2) |
 | D+, D− | USB, nur zum Flashen (dazu GND und 5V) |
 | PAIR | mit GND brücken: Bedienung, siehe [Pairing](#pairing-und-bedienung) |
 
-**3,3-V-Betrieb (`16z-internal`, `16z-external`):** Die Lötbrücke **3.3V** auf der Unterseite verbindet 5V direkt mit 3V3. Geschlossen versorgt eine 3,3-V-Quelle (z. B. LiFePO4-Zelle) die Platine über das 5V-Pad, Regler U2 darf bestückt bleiben. Dann ein 3,3-V-Ventil verwenden und **nie 5 V anlegen**, auch nicht über USB beim Flashen: Das zerstört den ESP32-H2.
+**5 V oder 3,3 V:** Es gibt keine Lötbrücke mehr, nur zwei Eingänge. An **5V** erzeugt U2 die 3,3 V. An **3V3** geht die Spannung direkt an den ESP32-H2, und D2 (B5819W) speist das 5V-Netz und damit das Ventil (Ventil für etwa 3 V wählen). Zum Flashen darf USB-5V zusätzlich an einer 3,3-V-Quelle hängen: U2 regelt dann gegen die Quelle und schaltet bei vollem Akku (über 3,3 V) ab; ein Akku unter 3,3 V wird dabei von U2 nachgeladen. Nie zwei Netzteile gleichzeitig dauerhaft anschließen.
 
 ## Bestellen (JLCPCB)
 
 Gerber-ZIP, BOM und CPL erzeugen (siehe [Fertigungsdaten](#fertigungsdaten-erzeugen)) und zusammen als PCBA hochladen. PAIR, Lötpads und Elektroden sind nur Kupfer und werden nicht bestückt.
+
+D2 (B5819W, SOD-123) sitzt bei allen 16s-Platinen auf der **Unterseite**, oben war kein Platz. Für JLC heißt das beidseitige Bestückung; wer das sparen will, nimmt D2 aus der CPL und lötet die Diode von Hand (braucht es nur für Betrieb an 3V3 mit Ventil).
+
+## Solarlader (`16s-*-solar`)
+
+Gleiche Schaltung wie `xiao-charger-solar-lifepo4` aus dem Projekt pegel-mesh, ohne Temperatursicherung. Er sitzt am Kopf, die Platine ist dort länger (external +20 mm, internal +15,3 mm).
+
+| Teil | Aufgabe |
+|---|---|
+| U3 NEH2000BY | lädt aus 1–3 Solarzellen ANYSOLAR SM141K04LV parallel (35 µW … 2 mW, MPPT, ohne Spule) |
+| U4 S-1000C33 | Ladeschluss: Laden aus ab 3,37–3,57 V, wieder an unter 3,27–3,33 V |
+| U5 S-1000C28, Q2–Q4 | Tiefentladeschutz: Last aus unter 2,77–2,83 V, wieder an ab 2,86–3,03 V |
+
+| Lötpad (Unterseite) | Was dran kommt |
+|---|---|
+| J5 SOLAR+ / GND | Solarzellen, Leerlauf ≤ 2,76 V (nie 5-V-Zellen) |
+| J6 AKKU+ / GND | LiFePO4-Zelle 3,2 V |
+
+- Q4 speist das 3V3-Netz, über D2 bekommt auch das Ventil Strom. Die Eingänge 5V und 3V3 bleiben nutzbar (Flashen über USB geht wie oben).
+- Reihenfolge: erst den Akku anlöten (mindestens 3,0 V), dann die Zellen. Ohne Akku dürfen am Solareingang höchstens 2 V anliegen.
+- Firmware: `zigbee schlaf`. Der Lader liefert nur Mikrowatt bis 2 mW; ein Ventil oder Router-Betrieb leert den Akku, den die Zellen nur langsam nachladen.
+- Der ESP32-H2 ist laut Datenblatt ab 3,0 V spezifiziert. Zwischen 2,8 und 3,0 V Akkuspannung läuft er außerhalb der Spezifikation, bevor U5 abschaltet (LiFePO4 liegt den größten Teil der Entladung bei 3,2–3,3 V).
+- `16s-external-solar` nur mit dem **MINI-1U** (U.FL): Unter dem Modul liegt jetzt Platine, die Leiterantenne eines MINI-1 wäre verstimmt.
+- `16s-internal-solar`: Zwischen Lader und Leiterantenne liegen 1 mm Luft und eine Reihe GND-Vias als Käfig. Die Antenne kann dadurch leicht verstimmt sein; vor einer Serie mit dem VNA nachmessen und bei Bedarf C7/C8 (π-Glied) anpassen.
+- Die Halterung unten passt nur zur 100 mm langen `16s-external`.
 
 ## Firmware
 
 | Platine | Ordner | Toolchain |
 |---|---|---|
 | `sumpsense-24i` | [`firmware/sumpsense-24i/`](firmware/sumpsense-24i/) | [megaTinyCore](https://github.com/SpenceKonde/megaTinyCore) 2.6.x |
-| `sumpsense-16z-internal`, `-16z-external` | [`firmware/sumpsense-16z/`](firmware/sumpsense-16z/) | [arduino-esp32](https://github.com/espressif/arduino-esp32) 3.3.x, Zigbee oder Matter über Thread |
+| `sumpsense-16s-*` (auch `-solar`) | [`firmware/sumpsense-16s/`](firmware/sumpsense-16s/) | [arduino-esp32](https://github.com/espressif/arduino-esp32) 3.3.x, Zigbee oder Matter über Thread |
 
 **`sumpsense-24i`:** I²C wie der Seeed-Sensor, je 12 Bytes von 0x77 und 0x78 (0 = trocken, 0xFF = nass). Nasse Stufen am Stück × 5 mm ergeben den Füllstand. Rohwerte ab Register 0x10, Trocken-Kalibrierung: 0x7F = `0xCA` (Details in `ss_protocol.h`).
 
@@ -57,7 +85,7 @@ arduino-cli compile -b megaTinyCore:megaavr:atxy6:chip=1616,clock=10internal --o
 UPDI_PORT=/dev/ttyACM0 ./flash.sh u1 && UPDI_PORT=/dev/ttyACM0 ./flash.sh u2
 ```
 
-**`sumpsense-16z-internal`, `-16z-external`:** eine Firmware für beide Platinen mit Wasserstand, Ventil, Gieß-Automatik, unterer und oberer Schwelle und Störungsmeldung. Platine, Funk und Betriebsart wählt das Build-Skript:
+**`sumpsense-16s-*`:** eine Firmware für alle 16s-Platinen (die `-solar`-Varianten bauen wie ihre Basis, also `internal` bzw. `external`) mit Wasserstand, Ventil, Gieß-Automatik, unterer und oberer Schwelle und Störungsmeldung. Platine, Funk und Betriebsart wählt das Build-Skript:
 
 | Funk, Betriebsart | Versorgung | Verhalten |
 |---|---|---|
@@ -67,15 +95,15 @@ UPDI_PORT=/dev/ttyACM0 ./flash.sh u1 && UPDI_PORT=/dev/ttyACM0 ./flash.sh u2
 
 ```bash
 cd firmware
-./build-16z.sh external zigbee schlaf
+./build-16s.sh external zigbee schlaf
 ```
 
-Ergebnis in `sumpsense-16z/build/<platine>-<funk>-<betriebsart>/`. Im Betrieb `schlaf` kommen Befehle aus dem Netz (Ventil, Automatik, Schwellen) nur an, solange der Sensor wach ist: PAIR kurz brücken hält ihn 2 min wach, ebenso das Einschalten.
+Ergebnis in `sumpsense-16s/build/<platine>-<funk>-<betriebsart>/`. Im Betrieb `schlaf` kommen Befehle aus dem Netz (Ventil, Automatik, Schwellen) nur an, solange der Sensor wach ist: PAIR kurz brücken hält ihn 2 min wach, ebenso das Einschalten.
 
 Erstes Flashen: PAIR mit GND brücken, Versorgung anlegen, PAIR öffnen, USB an D+/D−, dann hochladen. Danach über USB oder bei `zigbee router` auch OTA (Zigbee2MQTT).
 
 ```bash
-./build-16z.sh external thread router upload /dev/ttyACM0
+./build-16s.sh external thread router upload /dev/ttyACM0
 ```
 
 **USB-Konsole** (115200 Bd, alle Varianten): `unten <mm>`, `oben <mm>`, `laufzeit <s>`, `auto 0|1`, `status`. Die Werte bleiben gespeichert.
@@ -98,13 +126,13 @@ Neues Gerät, Zigbee: am Koordinator *Permit join*, dann Sensor einschalten. Thr
 
 - **Home Assistant (ZHA):** direkt, mit Stand, Ventil, Automatik und Schwellen.
 - **Home Assistant (Matter, Thread-Variante):** über die Matter-Integration, Schwellen nur per USB-Konsole.
-- **Zigbee2MQTT:** Konverter [`firmware/sumpsense-16z/z2m/sumpsense-16z.mjs`](firmware/sumpsense-16z/z2m/sumpsense-16z.mjs) nach `data/external_converters/` legen.
+- **Zigbee2MQTT:** Konverter [`firmware/sumpsense-16s/z2m/sumpsense-16s.mjs`](firmware/sumpsense-16s/z2m/sumpsense-16s.mjs) nach `data/external_converters/` legen.
 
-## Halterung (16z-external)
+## Halterung (16s-external)
 
-[`hardware/sumpsense-16z-external/halterung/`](hardware/sumpsense-16z-external/halterung/) hält die bestückte `16z-external` mittig im Rohr Ø 14,5 / 16 mm. Die Platine passt längs ins Rohr: Der Querschnitt braucht Ø 14,15 mm, es bleiben 0,175 mm Luft rundum.
+[`hardware/sumpsense-16s-external/halterung/`](hardware/sumpsense-16s-external/halterung/) hält die bestückte `16s-external` mittig im Rohr Ø 14,5 / 16 mm. Die Platine passt längs ins Rohr: Der Querschnitt braucht Ø 14,15 mm, es bleiben 0,175 mm Luft rundum.
 
-<img src="hardware/sumpsense-16z-external/halterung/verl-zusammenbau.png" width="200"> <img src="hardware/sumpsense-16z-external/halterung/sw-zusammenbau.png" width="380">
+<img src="hardware/sumpsense-16s-external/halterung/verl-zusammenbau.png" width="200"> <img src="hardware/sumpsense-16s-external/halterung/sw-zusammenbau.png" width="380">
 
 | Teil | Was es macht |
 |---|---|
@@ -137,18 +165,18 @@ KiCad an ungewöhnlichem Ort: `KICAD_CLI`, `KICAD_PYTHON` bzw. `KICAD_APPDIR` se
 
 ## Fertigungsdaten erzeugen
 
-Die `.kicad_pcb` sind die Originale und werden in KiCad bearbeitet, die Schaltpläne erzeugt `gen_sch.py` aus der Platine. Platinen und Druckteile stehen in [`platinen.toml`](platinen.toml). Alles Erzeugte landet in `build/` und nicht in Git.
+Die `.kicad_pcb` sind die Originale und werden in KiCad bearbeitet, die Schaltpläne erzeugt `gen_sch.py` aus der Platine. Platinen und Druckteile stehen in [`platinen.toml`](platinen.toml). Ausnahme: Die `-solar`-Platinen erzeugt `hardware/gen_solar.py` aus der jeweiligen Basisplatine (Laderblock in `hardware/lader/`); Änderungen an der Basis also dort machen und `python3 hardware/gen_solar.py` neu laufen lassen, danach `gen_sch.py` im Solar-Ordner. Alles Erzeugte landet in `build/` und nicht in Git.
 
 Prüfen (DRC mit Schaltplan-Parität und ERC), ohne Namen für alle Platinen:
 
 ```bash
-python3 tools/kicad/pft.py check sumpsense-16z-external
+python3 tools/kicad/pft.py check sumpsense-16s-external
 ```
 
 Gerber-ZIP, BOM und CPL für JLCPCB, Handbestückungsliste, Bestückungsplan und STEP nach `build/<platine>/`:
 
 ```bash
-python3 tools/kicad/pft.py export sumpsense-16z-external
+python3 tools/kicad/pft.py export sumpsense-16s-external
 ```
 
 Halterung als STL nach `build/stl/`:
@@ -160,5 +188,5 @@ python3 tools/kicad/pft.py stl
 README-Bild einer Platine neu rendern:
 
 ```bash
-python3 tools/kicad/pft.py render sumpsense-16z-external
+python3 tools/kicad/pft.py render sumpsense-16s-external
 ```

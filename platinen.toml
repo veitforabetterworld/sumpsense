@@ -21,12 +21,20 @@ stl_optionen = ["--backend=manifold"]
 "10uF|C_0603_1608Metric" = "C19702"
 "ESP32-H2-MINI-1-H4S|ESP32-H2-MINI-1" = "C47967030"
 "ESP32-H2-MINI-1U-H4S|ESP32-H2-MINI-1" = "C49450282"
+"ESP32-H2-MINI-1U-H4S|ESP32-H2-MINI-1U" = "C49450282"   # Solar-Variante: Footprint ohne Antennen-Sperrfläche
 "ESP32-H2|QFN-32-1EP_4x4mm_P0.4mm_EP2.65x2.65mm" = "C22470214"
 "32MHz|Crystal_SMD_3225-4Pin_3.2x2.5mm" = "C9009"
 "AO3400A|SOT-23" = "C20917"
 "XC6206P332MR|SOT-23-3" = "C5446"
 "B5819W|D_SOD-123" = "C8598"
 "ATtiny1616|VQFN-20-1EP_3x3mm_P0.4mm_EP1.7x1.7mm" = "C507118"
+# Solarlader (16s-*-solar), Nummern aus pegel-mesh/xiao-charger-solar-lifepo4
+"NEH2000BY|QFN-16-1EP_3x3mm_P0.5mm_EP1.7x1.7mm" = "C20512965"
+"S-1000C33|SNT-4A" = "C2068394"
+"S-1000C28|SOT-23-5" = "C2069656"
+"AO3401A|SOT-23" = "C15127"
+"2.2uF|C_0603_1608Metric" = "C23630"
+"5.6nF|C_0603_1608Metric" = "C1628"
 
 # Drehkorrektur für JLC (zusätzlich zu den Gehäuse-Regeln, SOT-23 = 180° ist dort schon enthalten)
 [drehung_lcsc]
@@ -34,38 +42,51 @@ stl_optionen = ["--backend=manifold"]
 "C47967030" = 270   # ESP32-H2-MINI-1: KiCad-U1 @ 90°, JLC-EasyEDA-Modell +270° -> CPL 0°
 "C49450282" = 0     # ESP32-H2-MINI-1U: JLC-Modell braucht keine Zusatzdrehung (Antennenseite oben bei 0°, Pin 1 oben links)
 
-[platinen.sumpsense-16z-internal]
-pcb = "hardware/sumpsense-16z-internal/sumpsense-16z-internal.kicad_pcb"
+[platinen.sumpsense-16s-internal]
+pcb = "hardware/sumpsense-16s-internal/sumpsense-16s-internal.kicad_pcb"
 ohne_teil = ["E[0-9]*", "A1", "JP1"]        # Elektroden, Antenne, Pairing-Pads: Kupfer ohne Bauteil
 ohne_ebenen = []                             # Skala oben, unten nur Lötbrücke 3.3V
-readme_bild = "hardware/sumpsense-16z-internal/preview/3d.png"
+readme_bild = "hardware/sumpsense-16s-internal/preview/3d.png"
 
-[platinen.sumpsense-16z-external]
-pcb = "hardware/sumpsense-16z-external/sumpsense-16z-external.kicad_pcb"
+[platinen.sumpsense-16s-external]
+pcb = "hardware/sumpsense-16s-external/sumpsense-16s-external.kicad_pcb"
 ohne_teil = ["E[0-9]*", "A1", "JP1"]
 ohne_ebenen = ["F.Silkscreen"]               # Druck nur auf der Unterseite
 padmitte = ["C49450282"]                     # MINI-1U: JLC-Nullpunkt = Padfeldmitte, 2,7 mm neben dem Anker des MINI-1
-readme_bild = "hardware/sumpsense-16z-external/preview/3d.png"
+readme_bild = "hardware/sumpsense-16s-external/preview/3d.png"
+
+[platinen.sumpsense-16s-internal-solar]
+pcb = "hardware/sumpsense-16s-internal-solar/sumpsense-16s-internal-solar.kicad_pcb"
+ohne_teil = ["E[0-9]*", "A1", "JP1", "J5", "J6"]   # J5 SOLAR, J6 AKKU: Lötpads
+ohne_ebenen = []
+readme_bild = "hardware/sumpsense-16s-internal-solar/preview/3d.png"
+
+[platinen.sumpsense-16s-external-solar]
+pcb = "hardware/sumpsense-16s-external-solar/sumpsense-16s-external-solar.kicad_pcb"
+ohne_teil = ["E[0-9]*", "A1", "JP1", "J5", "J6"]
+ohne_ebenen = ["F.Silkscreen"]
+padmitte = ["C49450282"]
+readme_bild = "hardware/sumpsense-16s-external-solar/preview/3d.png"
 
 [platinen.sumpsense-24i]
 pcb = "hardware/sumpsense-24i/sumpsense-24i.kicad_pcb"
 ohne_teil = ["E[0-9]*", "A1", "JP1"]
 readme_bild = "hardware/sumpsense-24i/preview/3d.png"
 
-# Halterung 16z-external (OpenSCAD): python tools/kicad/pft.py stl -> build/stl/
+# Halterung 16s-external (OpenSCAD): python tools/kicad/pft.py stl -> build/stl/
 [[stl]]
-name = "verlaengerung_16z_external"
-scad = "hardware/sumpsense-16z-external/halterung/verlaengerung_16z_external.scad"
+name = "verlaengerung_16s_external"
+scad = "hardware/sumpsense-16s-external/halterung/verlaengerung_16s_external.scad"
 parameter = { part = "druck" }
 
 [[stl]]
 name = "sandwich_oben"
-scad = "hardware/sumpsense-16z-external/halterung/sandwich_16z_external.scad"
+scad = "hardware/sumpsense-16s-external/halterung/sandwich_16s_external.scad"
 parameter = { part = "oben" }
 
 [[stl]]
 name = "sandwich_unten"
-scad = "hardware/sumpsense-16z-external/halterung/sandwich_16z_external.scad"
+scad = "hardware/sumpsense-16s-external/halterung/sandwich_16s_external.scad"
 parameter = { part = "unten" }
 
 # JLC-Bibliotheksname in der BOM (gleiches Land Pattern wie der KiCad-Footprint)

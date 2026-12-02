@@ -1,4 +1,4 @@
-// Aus sumpsense-16z/ha: node ../../assets/render-ha-mock.mjs  (Playwright hier installiert)
+// Aus sumpsense-16s/ha: node ../../assets/render-ha-mock.mjs  (Playwright hier installiert)
 import {chromium} from "playwright";
 import {fileURLToPath} from "url";
 import path from "path";

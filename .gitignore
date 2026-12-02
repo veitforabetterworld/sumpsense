@@ -21,15 +21,15 @@ firmware/.venv-updi/
 firmware/*/build/
 firmware/sumpsense-24i/*.ino.t1616*
 
-# SumpSense-16z Home Assistant (Demo)
-firmware/sumpsense-16z/ha/node_modules/
-firmware/sumpsense-16z/z2m/node_modules/
-firmware/sumpsense-16z/ha/config/*
-!firmware/sumpsense-16z/ha/config/configuration.yaml
-!firmware/sumpsense-16z/ha/config/.storage/
-firmware/sumpsense-16z/ha/config/.storage/*
-!firmware/sumpsense-16z/ha/config/.storage/onboarding
-!firmware/sumpsense-16z/ha/config/.storage/auth
+# SumpSense-16s Home Assistant (Demo)
+firmware/sumpsense-16s/ha/node_modules/
+firmware/sumpsense-16s/z2m/node_modules/
+firmware/sumpsense-16s/ha/config/*
+!firmware/sumpsense-16s/ha/config/configuration.yaml
+!firmware/sumpsense-16s/ha/config/.storage/
+firmware/sumpsense-16s/ha/config/.storage/*
+!firmware/sumpsense-16s/ha/config/.storage/onboarding
+!firmware/sumpsense-16s/ha/config/.storage/auth
 
 # Editor / OS
 .history/
