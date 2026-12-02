@@ -28,15 +28,10 @@ stl_optionen = ["--backend=manifold"]
 "XC6206P332MR|SOT-23-3" = "C5446"
 "SMF15A|D_SOD-123F" = "C353311"   # TVS am Ventilausgang (D1), Extended
 "ATtiny1616|VQFN-20-1EP_3x3mm_P0.4mm_EP1.7x1.7mm" = "C507118"
-# Solarlader (16s-*-solar), Nummern aus pegel-mesh/xiao-charger-solar-lifepo4
-"NEH2000BY|QFN-16-1EP_3x3mm_P0.5mm_EP1.7x1.7mm" = "C20512965"
-"S-1000C33|SNT-4A" = "C2068394"
-"S-1000C28|SOT-23-5" = "C2069656"
-"AO3401A|SOT-23" = "C15127"
-"2.2uF|C_0603_1608Metric" = "C23630"
-"5.6nF|C_0603_1608Metric" = "C1628"
-"2.2uF|C_0402_1005Metric" = "C12530"   # external-solar: C11
-"5.6nF|C_0402_1005Metric" = "C1540"    # external-solar: C9
+# Solarlader (16s-*-solar): Nexperia NEH7100 (Extended, bei JLC derzeit nur Vorbestellung)
+"NEH7100BUHP|QFN-28-1EP_4x4mm_P0.4mm_EP2.4x2.4mm" = "C43469582"
+"47uF|C_0603_1608Metric" = "C140782"    # Murata GRM188R60J476ME15D wie im NEH7100-Datenblatt
+"470nF|C_0402_1005Metric" = "C47339"    # Samsung CL05A474KP5NNNC
 
 # Drehkorrektur für JLC (zusätzlich zu den Gehäuse-Regeln, SOT-23 = 180° ist dort schon enthalten)
 [drehung_lcsc]

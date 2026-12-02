@@ -11,8 +11,8 @@ Alle Platinen sind 14 mm breit, 1,6 mm dick und passen längs ins Rohr (Ø 14,5 
 | <img src="hardware/sumpsense-24i/preview/3d.png" width="240"><br>[`sumpsense-24i`](hardware/sumpsense-24i/) | 14 × 141 | 24 | I²C | 3,3–5 V |
 | <img src="hardware/sumpsense-16s-internal/preview/3d.png" width="213"><br>[`sumpsense-16s-internal`](hardware/sumpsense-16s-internal/)<br>Antenne auf der Platine | 14 × 125 | 16 | Zigbee oder Thread + Ventil | 5 V oder 3,3 V |
 | <img src="hardware/sumpsense-16s-external/preview/3d.png" width="179"><br>[`sumpsense-16s-external`](hardware/sumpsense-16s-external/)<br>externe Antenne | 14 × 100 | 16 | Zigbee oder Thread + Ventil | 5 V oder 3,3 V |
-| <img src="hardware/sumpsense-16s-internal-solar/preview/3d.png" width="239"><br>[`sumpsense-16s-internal-solar`](hardware/sumpsense-16s-internal-solar/)<br>wie internal, mit Solarlader | 14 × 133,2 | 16 | Zigbee oder Thread + Ventil | Solarzellen + LiFePO4, oder 5 V / 3,3 V |
-| <img src="hardware/sumpsense-16s-external-solar/preview/3d.png" width="204"><br>[`sumpsense-16s-external-solar`](hardware/sumpsense-16s-external-solar/)<br>wie external, mit Solarlader | 14 × 112,6 | 16 | Zigbee oder Thread + Ventil | Solarzellen + LiFePO4, oder 5 V / 3,3 V |
+| <img src="hardware/sumpsense-16s-internal-solar/preview/3d.png" width="239"><br>[`sumpsense-16s-internal-solar`](hardware/sumpsense-16s-internal-solar/)<br>wie internal, mit Solarlader | 14 × 132,2 | 16 | Zigbee oder Thread + Ventil | Solarzellen + LiFePO4, oder 5 V / 3,3 V |
+| <img src="hardware/sumpsense-16s-external-solar/preview/3d.png" width="204"><br>[`sumpsense-16s-external-solar`](hardware/sumpsense-16s-external-solar/)<br>wie external, mit Solarlader | 14 × 111,5 | 16 | Zigbee oder Thread + Ventil | Solarzellen + LiFePO4, oder 5 V / 3,3 V |
 
 Die 16s-Platinen ("s" für smart) haben dieselbe Firmware und dieselben Funktionen. `16s-internal` trägt den nackten ESP32-H2 mit Quarz und Leiterantenne auf der Platine. `16s-external` ist kürzer und nutzt ein Funkmodul für eine externe Antenne (Quarz und Funkzulassung im Modul). Die `-solar`-Varianten sind am Kopf länger und tragen zusätzlich einen Solarlader für eine LiFePO4-Zelle, siehe [Solarlader](#solarlader-16s--solar).
 
@@ -46,23 +46,36 @@ Alle Bauteile sitzen oben, einseitige Bestückung genügt. D1 (SMF15A) ist ein E
 
 ## Solarlader (`16s-*-solar`)
 
-Gleiche Schaltung wie `xiao-charger-solar-lifepo4` aus dem Projekt pegel-mesh, ohne Temperatursicherung. Er sitzt am Kopf, die Platine ist dort länger (external +12,6 mm, internal +8,2 mm; beide mit demselben, von Hand gepackten Block).
+Ein Nexperia **NEH7100** lädt eine LiFePO4-Zelle aus kleinen Solarzellen: Spannungswandler ohne Spule mit MPPT, Kaltstart ab 270 mV / 12 µW, nutzbar von 15 µW bis 50 mW (der frühere NEH2000BY schaffte nur bis 2 mW). Lade- und Tiefentladeschutz und der Lastschalter stecken im Chip. Der Lader sitzt am Kopf, die Platine ist dort länger (external +11,5 mm, internal +7,2 mm; beide mit demselben, von Hand gepackten Block).
 
 | Teil | Aufgabe |
 |---|---|
-| U3 NEH2000BY | lädt aus 1–3 Solarzellen ANYSOLAR SM141K04LV parallel (35 µW … 2 mW, MPPT, ohne Spule) |
-| U4 S-1000C33 | Ladeschluss: Laden aus ab 3,37–3,57 V, wieder an unter 3,27–3,33 V |
-| U5 S-1000C28, Q2–Q4 | Tiefentladeschutz: Last aus unter 2,77–2,83 V, wieder an ab 2,86–3,03 V |
+| U3 NEH7100 | MPPT-Lader, Ladeschluss 3,5 V, Last aus unter 2,5 V (wieder an ab 2,65 V), Lastschalter VLDO → 3V3-Netz |
+| C9 … C15 | Eingang, CSTORE, Pumpkondensatoren (nur Stufen x2/x4), VBAT |
+
+Konfiguration über die Pins HC4…HC0 = 1 1 0 1 0 (Datenblatt Table 19); per I²C (Adresse 0x3C) ließen sich Ladeschluss und Abschaltschwelle feiner setzen, SDA/SCL liegen hier aber an GND.
 
 | Lötpad (Unterseite) | Was dran kommt |
 |---|---|
-| J5 SOLAR+ / GND | Solarzellen, Leerlauf ≤ 2,76 V (nie 5-V-Zellen) |
+| J5 SOLAR+ / GND | 1–2 Solarzellen ANYSOLAR SM141K04LV parallel (Leerlauf 2,76 V; empfohlen bis 3,75 V, nie 5-V-Zellen; zusammen höchstens 140 mA Kurzschlussstrom) |
 | J6 AKKU+ / GND | LiFePO4-Zelle 3,2 V |
 
-- Q4 speist das 3V3-Netz. Ein Ventil hängt dann am 3V3-Pad (oder einer eigenen Versorgung). Die Eingänge 5V und 3V3 bleiben nutzbar (Flashen über USB geht wie oben).
-- Reihenfolge: erst den Akku anlöten (mindestens 3,0 V), dann die Zellen. Ohne Akku dürfen am Solareingang höchstens 2 V anliegen.
-- Firmware: `zigbee schlaf`. Der Lader liefert nur Mikrowatt bis 2 mW; ein Ventil oder Router-Betrieb leert den Akku, den die Zellen nur langsam nachladen.
-- Der ESP32-H2 ist laut Datenblatt ab 3,0 V spezifiziert. Zwischen 2,8 und 3,0 V Akkuspannung läuft er außerhalb der Spezifikation, bevor U5 abschaltet (LiFePO4 liegt den größten Teil der Entladung bei 3,2–3,3 V).
+**Passende Solarzellen:** Der NEH7100 (Stufen x2/x4) will eine Arbeitspunktspannung (VMPP) von 0,63 bis 3 V, am besten etwa die halbe Akkuspannung (1,6–1,8 V), einen Leerlauf bis etwa 3,75 V und zusammen höchstens 140 mA Kurzschlussstrom; mehr als rund 50 mW setzt er nicht um. Bei wenig Licht zählt vor allem die Zellfläche.
+
+| Zelle | Größe | VMPP | IMPP | Leistung (1 Sonne) | Leerlauf | Passt? |
+|---|---|---|---|---|---|---|
+| ANYSOLAR SM141K04LV (4 Teilzellen) | 45 × 15 mm | 2,23 V | 55 mA | 123 mW | 2,76 V | **ja, empfohlen**: 1 Zelle, für wenig Licht 2 parallel (117 mA Kurzschluss), nicht 3 |
+| ANYSOLAR/IXOLAR KXOB25-05X3F (3 Teilzellen) | 23 × 8 mm | 1,67 V | 18 mA | 31 mW | 2,07 V | ja, wenn kleine Streifen besser passen; 4 Stück ≈ 1 SM141K04LV, bis 7 parallel |
+| ANYSOLAR SM141K06L (6 Teilzellen) | – | 3,36 V | 55 mA | 185 mW | 4,14 V | nein, Spannung zu hoch |
+| Amorphe Innenraumzellen | – | – | – | – | ≈ 5 V | nein, Spannung zu hoch |
+
+- Bei wenig Licht sinkt die VMPP der SM141K04LV Richtung 2 V und damit näher an den Idealwert; die etwas zu hohe Spannung bei voller Sonne kostet laut Datenblatt höchstens etwa 10 % Wirkungsgrad. Draußen bei Sonne begrenzt der NEH7100 ohnehin auf rund 50 mW.
+- Werte aus Datenblatt (KXOB25) bzw. Distributor-Listen (SM141K…), nicht nachgemessen.
+- Der Lastschalter speist das 3V3-Netz. Ein Ventil hängt dann am 3V3-Pad (oder einer eigenen Versorgung). Die Eingänge 5V und 3V3 bleiben nutzbar (Flashen über USB geht wie oben).
+- Reihenfolge: erst den Akku anlöten, dann die Zellen.
+- Firmware: `zigbee schlaf`. Ein Ventil oder Router-Betrieb braucht deutlich mehr, als die Zellen bei wenig Licht nachladen.
+- Der ESP32-H2 ist laut Datenblatt ab 3,0 V spezifiziert. Zwischen 2,5 und 3,0 V Akkuspannung läuft er außerhalb der Spezifikation, bevor der NEH7100 abschaltet (LiFePO4 liegt den größten Teil der Entladung bei 3,2–3,3 V).
+- Der NEH7100 ist bei JLCPCB ein Extended-Teil und derzeit nur als Vorbestellung zu haben (C43469582).
 - `16s-external-solar` für das **MINI-1U** (U.FL). Das Antennenfeld eines MINI-1 (5,4 mm vor dem Padfeld) bleibt trotzdem frei: keine Bauteile, keine Vias, keine Kupferfüllung, nur GND (oben) und 3V3 (unten) laufen deckungsgleich am unteren Rand hinüber, und eine Reihe GND-Vias säumt das Feld auf der Laderseite. Mit einem MINI-1 wäre die Leiterantenne durch Platine und Lader dahinter trotzdem verstimmt (nicht gemessen).
 - `16s-internal-solar`: Das Kupfer des Laders endet 1,5 mm vor der Leiterantenne, um das Antennenfeld liegt ein GND-Via-Käfig im 0,8-mm-Raster (links vor dem Lader, unten an der Füllkante, rechts soweit Quarz und C2 Platz lassen). Die Antenne kann dadurch leicht verstimmt sein; vor einer Serie mit dem VNA nachmessen und bei Bedarf C7/C8 (π-Glied) anpassen.
 - Die Halterung unten passt nur zur 100 mm langen `16s-external`.

@@ -42,21 +42,17 @@ def ic_symbol(lib_id, value, descr, left, right, w=10.16):
             '\t\t\t(embedded_fonts no)\n\t\t)')
 
 
-P, NC = "passive", "no_connect"
+P, NC, PI, PO = "passive", "no_connect", "power_in", "power_out"
 SYMBOLS = {
-    "lader:NEH2000BY": ic_symbol(
-        "lader:NEH2000BY", "NEH2000BY", "Nexperia NEH2000BY, Energy Harvester mit MPPT, HWQFN16 3x3",
-        [("14", "VIN", P), ("2", "DISABLE", P), ("3", "VREF", P), None, ("1", "NC/GND", P),
-         ("15", "NC", NC), ("16", "NC", NC)],
-        [("5", "VBAT", P), ("8", "VBAT", P), ("10", "VBAT", P), ("11", "VBAT", P), ("12", "VBAT", P), None,
-         ("4", "GND", P), ("6", "GND", P), ("7", "GND", P), ("9", "GND", P), ("13", "GND", P), ("17", "EP", P)],
-        w=12.7),
-    "lader:S-1000C_SNT4A": ic_symbol(
-        "lader:S-1000C_SNT4A", "S-1000C", "ABLIC S-1000C, Spannungsdetektor CMOS-Ausgang, SNT-4A",
-        [("4", "VDD", P), ("2", "VSS", P)], [("1", "OUT", P), ("3", "NC", NC)]),
-    "lader:S-1000C_SOT235": ic_symbol(
-        "lader:S-1000C_SOT235", "S-1000C", "ABLIC S-1000C, Spannungsdetektor CMOS-Ausgang, SOT-23-5",
-        [("2", "VDD", P), ("3", "VSS", P)], [("1", "OUT", P), ("4", "NC", NC), ("5", "NC", NC)]),
+    "lader:NEH7100": ic_symbol(
+        "lader:NEH7100", "NEH7100", "Nexperia NEH7100, Energy Harvester ohne Spule mit MPPT, OVP/LVD, LDO, HVQFN28 4x4",
+        [("24", "VIN", P), ("28", "CFLY2A", P), ("22", "CSTORE", P), ("11", "USB", P), ("10", "DISABLE", P),
+         ("15", "SDA", P), ("16", "SCL", P), ("17", "HC4", P), ("18", "HC3", P), ("19", "HC2", P), ("20", "HC1", P),
+         ("21", "HC0", P), ("8", "TESTMODE", NC), ("23", "TESTMODE", P)],
+        [("14", "VBAT", P), ("13", "VLDO", P), ("12", "LDOEN", P), ("9", "VBATOK", P), ("2", "CFLY3A", P),
+         ("1", "CFLY3B", P), ("6", "CFLY4A", P), ("5", "CFLY4B", P), ("3", "CDC", P), ("7", "CMPPT", P),
+         ("26", "CFLY1A", NC), ("25", "CFLY1B", NC), ("27", "CFLY2B", NC), ("4", "GND", P), ("29", "EP", P)],
+        w=15.24),
 }
 
 
@@ -100,30 +96,32 @@ def load_base(base_gen_sch, here, project):
 
 def lader(sh, x0=299.72, y0=30.48):
     """Laderblock rechts neben dem Basis-Schaltplan."""
-    sh.text("Solarlader LiFePO4 (wie xiao-charger-solar-lifepo4, ohne Temperatursicherung)", x0, y0 - 10.16, 1.5)
+    sh.text("Solarlader LiFePO4: NEH7100 (Energy Harvester mit Lade- und Tiefentladeschutz)", x0, y0 - 10.16, 1.5)
     placed = [
         ("J5", "Connector_Generic:Conn_01x02", x0, y0 + 10.16, 0),
-        ("C9", "Device:C", x0 + 15.24, y0 + 12.7, 0),
-        ("U3", "lader:NEH2000BY", x0 + 45.72, y0 + 15.24, 0),
-        ("C11", "Device:C", x0 + 25.4, y0 + 30.48, 0),
-        ("C10", "Device:C", x0 + 76.2, y0 + 12.7, 0),
-        ("J6", "Connector_Generic:Conn_01x02", x0 + 91.44, y0 + 10.16, 0),
-        ("U4", "lader:S-1000C_SNT4A", x0 + 20.32, y0 + 55.88, 0),
-        ("U5", "lader:S-1000C_SOT235", x0 + 20.32, y0 + 81.28, 0),
-        ("Q3", "Transistor_FET:Q_PMOS_GSD", x0 + 50.8, y0 + 73.66, 0),
-        ("Q2", "Transistor_FET:Q_NMOS_GSD", x0 + 50.8, y0 + 91.44, 0),
-        ("Q4", "Transistor_FET:Q_PMOS_GSD", x0 + 76.2, y0 + 81.28, 0),
+        ("C9", "Device:C", x0 + 12.7, y0 + 12.7, 0),
+        ("C10", "Device:C", x0 + 12.7, y0 + 30.48, 0),
+        ("U3", "lader:NEH7100", x0 + 40.64, y0 + 25.4, 0),
+        ("C11", "Device:C", x0 + 71.12, y0 + 12.7, 0),
+        ("C12", "Device:C", x0 + 81.28, y0 + 12.7, 0),
+        ("C13", "Device:C", x0 + 71.12, y0 + 33.02, 0),
+        ("C14", "Device:C", x0 + 81.28, y0 + 33.02, 0),
+        ("C15", "Device:C", x0 + 91.44, y0 + 12.7, 0),
+        ("J6", "Connector_Generic:Conn_01x02", x0 + 101.6, y0 + 10.16, 0),
     ]
     for ref, lib_id, x, y, rot in placed:
         conn = sh.place(ref, lib_id, x, y, rot, ref_off=(2.54, -5.08), val_off=(2.54, -3.3))
         for pin in conn:
-            if not sh.net_of(ref, pin).startswith("unconnected-"):   # NC-Pins bleiben offen
-                sh.tie(ref, pin, length=2.54)
+            net = sh.net_of(ref, pin)
+            if net.startswith("unconnected-"):                        # NC-Pins bleiben offen
+                continue
+            # Versorgungssymbole knicken um 2,54 ab: bei U3 längerer Stummel, sonst träfe der Knick den Nachbarpin
+            sh.tie(ref, pin, length=5.08 if ref == "U3" and net in ("GND", "+3V3", "+5V") else 2.54)
     notes = [
-        "U3 NEH2000BY: lädt den LiFePO4-Akku (J6) aus 1-3 Solarzellen SM141K04LV parallel (J5, Leerlauf <= 2,76 V). Erst Akku anlöten, dann Zellen.",
-        "U4 S-1000C33 legt DISABLE auf VBAT ab 3,37-3,57 V (Ladeschluss), lädt wieder unter 3,27-3,33 V.",
-        "U5 S-1000C28 + Q2/Q3 (Inverter) + Q4: Last (3V3-Netz, ein Ventil dann an 3V3) aus unter 2,77-2,83 V, wieder an ab 2,86-3,03 V.",
-        "ESP32-H2 braucht laut Datenblatt mindestens 3,0 V: zwischen 2,8 und 3,0 V Akku läuft er außerhalb der Spezifikation.",
+        "U3 NEH7100: lädt den LiFePO4-Akku (J6) aus 1-2 Solarzellen SM141K04LV parallel (J5), 15 uW bis 50 mW, Kaltstart ab 270 mV / 12 uW.",
+        "Konfiguration per Pins HC4..HC0 = 1 1 0 1 0 (1 = CSTORE): Ladeschluss 3,5 V, Last aus unter 2,5 V (an ab 2,65 V), LDO als Schalter.",
+        "VLDO folgt dann VBAT und speist das 3V3-Netz; LDOEN an VBATOK. Verstärkung nur x2/x4: VIN an CFLY2A, CFLY1A/1B/2B offen.",
+        "ESP32-H2 laut Datenblatt ab 3,0 V: zwischen 2,5 und 3,0 V Akku außerhalb der Spezifikation (Firmware schläft dann).",
     ]
     for i, n in enumerate(notes):
         sh.text(n, x0, y0 + 110 + i * 3.81, 1.27, False)

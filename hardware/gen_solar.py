@@ -9,14 +9,7 @@ es mit dem alten Block überschreiben.
 Quelle ist die fertige Basisplatine (sumpsense-16s-<x>); das Skript erzeugt daraus
 sumpsense-16s-<x>-solar/ neu. Änderungen an der Basis also dort machen und hier neu erzeugen.
 
-Lader wie xiao-charger-solar-lifepo4 (pegel-mesh), ohne Temperatursicherung:
-- U3 NEH2000BY: Spannungsverdoppler mit MPPT für 1-3 Solarzellen SM141K04LV (35 uW … 2 mW),
-  C11 an VREF, C10 an VBAT, C9 an VIN (Beschaltung nach Datenblatt Fig. 1/14).
-- U4 S-1000C33 (CMOS-Ausgang) legt DISABLE direkt auf VBAT, sobald der Akku 3,37-3,57 V hat
-  (Ladeschluss). Ohne Temperatursicherung entfallen TMP390, R1-R4 und Q4 des Originals.
-- U5 S-1000C28 + Q2/Q3 (CMOS-Inverter) + Q4 (P-Kanal): trennt die Last unter 2,77-2,83 V vom Akku,
-  wieder an ab 2,86-3,03 V. Q4 speist das 3V3-Netz der Platine (ein Ventil dann an 3V3).
-- J5 SOLAR und J6 AKKU: Lötpads auf der Unterseite.
+Lader: Nexperia NEH7100 (siehe lader_neh7100.py), Block von Hand gepackt in external-solar.
 
 internal-solar übernimmt den von Hand gepackten Block der external-solar (Bauteile, Bahnen, Vias
 mit x <= 92,2 dort), um COMPACT_DX nach links vor die Leiterantenne verschoben. Statt der
@@ -24,7 +17,7 @@ Randkreuzungen zum Modul hängt 3V3 unten an der 3V3-Via der Basis, GND über di
 Hälfte. Um das Antennenfeld (obere Hälfte ohne Füllung) legt antenna_cage() einen gleichmäßigen
 GND-Via-Käfig: links vor dem Lader, unten an der Füllkante, rechts vor Quarz/Chip. Änderungen am Block also in external-solar machen und internal neu erzeugen.
 
-(Der alte, breite Block in PARTS/TRACKS/VIAS dient nur noch `external --neu`.)
+(Der alte, breite NEH2000BY-Block in PARTS/TRACKS/VIAS dient nur noch `external --neu`.)
 """
 
 import math
@@ -114,10 +107,10 @@ TEXTS = [("SOLAR+", 84.9, 12.95), ("AKKU+", 87.9, 17.0)]   # Unterseite, neben d
 
 # Kompakter Block aus external-solar
 EXT_SOLAR = os.path.join(HERE, "sumpsense-16s-external-solar", "sumpsense-16s-external-solar.kicad_pcb")
-BLOCK_REFS = ["U3", "U4", "U5", "Q2", "Q3", "Q4", "C9", "C10", "C11", "J5", "J6"]
+BLOCK_REFS = ["U3", "C9", "C10", "C11", "C12", "C13", "C14", "C15", "J5", "J6"]   # NEH7100-Block
 COMPACT_XMAX = 92.2               # alles bis hier gehört zum Block (Antennenfeld dort ab 92,39)
-COMPACT_EDGE = 85.2               # Kopfkante der external-solar
-COMPACT_DX = 72.0 - 92.55         # Laderkupfer (ext. bis 92,125) endet 0,2 mm vor der linken Käfigreihe
+COMPACT_EDGE = 86.35              # Kopfkante der external-solar
+COMPACT_DX = 72.0 - 92.75         # Laderkupfer (ext. bis 92,325, SOLAR-Via) endet 0,2 mm vor der Käfigreihe
 
 
 def compact_block(pcb, dx):
@@ -147,8 +140,9 @@ def compact_block(pcb, dx):
             drill = float(re.search(r"\(drill (%s)\)" % NUM, it).group(1))
             pcb.via(src.net(it), x + dx, y, size, drill)
         elif h == "gr_text" and '"B.SilkS"' in it and re.match(r'\(gr_text "(SOLAR\+|AKKU\+)"', it):
-            m = re.search(r"\(at (%s) (%s)" % (NUM, NUM), it)
-            pcb.gr_text(re.match(r'\(gr_text "([^"]*)"', it).group(1), float(m.group(1)) + dx, float(m.group(2)), 0, "B.SilkS")
+            m = re.search(r"\(at (%s) (%s)(?: (%s))?\)" % (NUM, NUM, NUM), it)
+            pcb.gr_text(re.match(r'\(gr_text "([^"]*)"', it).group(1), float(m.group(1)) + dx, float(m.group(2)),
+                        float(m.group(3) or 0), "B.SilkS")
     # 3V3: unten vom Block-Via an die 3V3-Via der Basis (75,3 / 23,6)
     pcb.segment("+3V3", B, [(91.85 + dx, 25.45), (72.6, 25.45), (74.45, 23.6), (75.3, 23.6)], 0.4)
 
