@@ -122,7 +122,7 @@ def lader(sh, x0=299.72, y0=30.48):
     notes = [
         "U3 NEH2000BY: lädt den LiFePO4-Akku (J6) aus 1-3 Solarzellen SM141K04LV parallel (J5, Leerlauf <= 2,76 V). Erst Akku anlöten, dann Zellen.",
         "U4 S-1000C33 legt DISABLE auf VBAT ab 3,37-3,57 V (Ladeschluss), lädt wieder unter 3,27-3,33 V.",
-        "U5 S-1000C28 + Q2/Q3 (Inverter) + Q4: Last (3V3-Netz, über D2 auch das Ventil) aus unter 2,77-2,83 V, wieder an ab 2,86-3,03 V.",
+        "U5 S-1000C28 + Q2/Q3 (Inverter) + Q4: Last (3V3-Netz, ein Ventil dann an 3V3) aus unter 2,77-2,83 V, wieder an ab 2,86-3,03 V.",
         "ESP32-H2 braucht laut Datenblatt mindestens 3,0 V: zwischen 2,8 und 3,0 V Akku läuft er außerhalb der Spezifikation.",
     ]
     for i, n in enumerate(notes):

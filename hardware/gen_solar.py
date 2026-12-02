@@ -1,6 +1,10 @@
 """Solar-Varianten der 16s-Platinen: Kopf verlängert, darauf der LiFePO4-Solarlader.
 
-  python3 gen_solar.py internal|external     (danach: gen_sch.py im Zielordner, pft.py check)
+  python3 gen_solar.py [internal]     (danach: kicad-cli pcb drc --refill-zones --save-board im Zielordner,
+                                       erst dann gen_sch.py (liest die von KiCad gespeicherten Pads), pft.py check)
+
+external-solar ist seitdem von Hand gelegt (relayout_external_solar.py); `external --neu` würde
+es mit dem alten Block überschreiben.
 
 Quelle ist die fertige Basisplatine (sumpsense-16s-<x>); das Skript erzeugt daraus
 sumpsense-16s-<x>-solar/ neu. Änderungen an der Basis also dort machen und hier neu erzeugen.
@@ -11,20 +15,25 @@ Lader wie xiao-charger-solar-lifepo4 (pegel-mesh), ohne Temperatursicherung:
 - U4 S-1000C33 (CMOS-Ausgang) legt DISABLE direkt auf VBAT, sobald der Akku 3,37-3,57 V hat
   (Ladeschluss). Ohne Temperatursicherung entfallen TMP390, R1-R4 und Q4 des Originals.
 - U5 S-1000C28 + Q2/Q3 (CMOS-Inverter) + Q4 (P-Kanal): trennt die Last unter 2,77-2,83 V vom Akku,
-  wieder an ab 2,86-3,03 V. Q4 speist das 3V3-Netz der Platine; über D2 bekommt auch das Ventil Strom.
+  wieder an ab 2,86-3,03 V. Q4 speist das 3V3-Netz der Platine (ein Ventil dann an 3V3).
 - J5 SOLAR und J6 AKKU: Lötpads auf der Unterseite.
 
-Der Block liegt in Koordinaten der external-Platine (Kopfkante dort bei x = 97.789, Modul-Courtyard
-ab x = 92.11). Für internal wird er nach links verschoben, vor die Leiterantenne, mit einer
-GND-Via-Reihe (Käfig) zwischen Block und Antenne.
+internal-solar übernimmt den von Hand gepackten Block der external-solar (Bauteile, Bahnen, Vias
+mit x <= 92,2 dort), um COMPACT_DX nach links vor die Leiterantenne verschoben. Statt der
+Randkreuzungen zum Modul hängt 3V3 unten an der 3V3-Via der Basis, GND über die Füllung der unteren
+Hälfte. Um das Antennenfeld (obere Hälfte ohne Füllung) legt antenna_cage() einen gleichmäßigen
+GND-Via-Käfig: links vor dem Lader, unten an der Füllkante, rechts vor Quarz/Chip. Änderungen am Block also in external-solar machen und internal neu erzeugen.
+
+(Der alte, breite Block in PARTS/TRACKS/VIAS dient nur noch `external --neu`.)
 """
 
+import math
 import os
 import re
 import shutil
 import sys
 
-from pcbtext import Pcb, head, fmt
+from pcbtext import NUM, Pcb, block_end, fmt, head
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 KICAD_FP = [os.path.expanduser("~/.local/share/kicad/squashfs-root/usr/share/kicad/footprints"),
@@ -103,6 +112,147 @@ VIAS = [
 BLOCK_X = (78.35, 91.75)       # Kupfer des Blocks (min, max) in external-Koordinaten
 TEXTS = [("SOLAR+", 84.9, 12.95), ("AKKU+", 87.9, 17.0)]   # Unterseite, neben den Pads
 
+# Kompakter Block aus external-solar
+EXT_SOLAR = os.path.join(HERE, "sumpsense-16s-external-solar", "sumpsense-16s-external-solar.kicad_pcb")
+BLOCK_REFS = ["U3", "U4", "U5", "Q2", "Q3", "Q4", "C9", "C10", "C11", "J5", "J6"]
+COMPACT_XMAX = 92.2               # alles bis hier gehört zum Block (Antennenfeld dort ab 92,39)
+COMPACT_EDGE = 85.2               # Kopfkante der external-solar
+COMPACT_DX = 72.0 - 92.55         # Laderkupfer (ext. bis 92,125) endet 0,2 mm vor der linken Käfigreihe
+
+
+def compact_block(pcb, dx):
+    """Block aus external-solar in pcb einsetzen, um dx verschoben."""
+    src = Pcb(EXT_SOLAR)
+    for ref in BLOCK_REFS:
+        assert pcb.footprint(ref) is None, ref
+        pcb.add(src.items[src.footprint(ref)])
+        x, y, _ = src.fp_at(ref)
+        pcb.move_footprint(ref, x + dx, y)
+    for it in src.items:
+        h = head(it)
+        if h == "segment":
+            a, b = src.seg_geom(it)
+            if max(a[0], b[0]) > COMPACT_XMAX:
+                continue
+            w = float(re.search(r"\(width (%s)\)" % NUM, it).group(1))
+            layer = re.search(r'\(layer "([^"]*)"\)', it).group(1)
+            pcb.segment(src.net(it), layer, [(a[0] + dx, a[1]), (b[0] + dx, b[1])], w)
+        elif h == "via":
+            x, y = src.via_at(it)
+            if x > COMPACT_XMAX:
+                continue
+            if src.net(it) == "GND" and abs(x - 92.1) < 0.01:
+                continue                      # Käfig von external-solar: hier macht ihn antenna_cage()
+            size = float(re.search(r"\(size (%s)\)" % NUM, it).group(1))
+            drill = float(re.search(r"\(drill (%s)\)" % NUM, it).group(1))
+            pcb.via(src.net(it), x + dx, y, size, drill)
+        elif h == "gr_text" and '"B.SilkS"' in it and re.match(r'\(gr_text "(SOLAR\+|AKKU\+)"', it):
+            m = re.search(r"\(at (%s) (%s)" % (NUM, NUM), it)
+            pcb.gr_text(re.match(r'\(gr_text "([^"]*)"', it).group(1), float(m.group(1)) + dx, float(m.group(2)), 0, "B.SilkS")
+    # 3V3: unten vom Block-Via an die 3V3-Via der Basis (75,3 / 23,6)
+    pcb.segment("+3V3", B, [(91.85 + dx, 25.45), (72.6, 25.45), (74.45, 23.6), (75.3, 23.6)], 0.4)
+
+
+# GND-Käfig um das Antennenfeld der internal (ohne Füllung: x 72,3 … 99,184, y bis 19,52)
+CAGE_X0, CAGE_X1, CAGE_Y = 72.0, 99.45, 20.0      # linke, rechte, untere Reihe: Vias ganz außerhalb des Felds
+CAGE_PITCH = 0.8
+
+
+def _seg_dist(px, py, ax, ay, bx, by):
+    dx, dy = bx - ax, by - ay
+    L = dx * dx + dy * dy
+    u = 0.0 if L == 0 else max(0.0, min(1.0, ((px - ax) * dx + (py - ay) * dy) / L))
+    return math.hypot(px - ax - u * dx, py - ay - u * dy)
+
+
+def _obstacles(pcb):
+    """Kupfer, an das keine GND-Via darf: (Art, Daten). Pads/Bahnen anderer Netze, alle Vias,
+    Kupferpolygone in Footprints (Antenne, Quarz), Sperrflächen."""
+    obs = []
+    for it in pcb.items:
+        h = head(it)
+        if h == "segment" and pcb.net(it) != "GND":
+            a, b = pcb.seg_geom(it)
+            w = float(re.search(r"\(width (%s)\)" % NUM, it).group(1))
+            obs.append(("seg", (a, b, w / 2)))
+        elif h == "via":
+            obs.append(("via", (pcb.via_at(it), 0.6)))           # Mittenabstand zu anderen Vias
+        elif h == "zone" and "(keepout" in it:
+            pts = [(float(a), float(b)) for a, b in re.findall(r"\(xy (%s) (%s)\)" % (NUM, NUM), it)]
+            obs.append(("poly", pts))
+        elif h == "footprint":
+            ref = re.search(r'\(property "Reference" "([^"]*)"', it).group(1)
+            x0, y0, r = pcb.fp_at(ref)
+            c, s = math.cos(math.radians(r)), math.sin(math.radians(r))
+            tf = lambda px, py: (x0 + px * c + py * s, y0 - px * s + py * c)
+            for m in re.finditer(r'\(pad "[^"]*" \w+ \w+', it):
+                blk = it[m.start():block_end(it, m.start())]
+                if '"F.Cu"' not in blk and '"*.Cu"' not in blk:
+                    continue
+                net = re.search(r'\(net "([^"]*)"\)', blk)
+                if net and net.group(1) == "GND":
+                    continue
+                at = re.search(r"\(at (%s) (%s)(?: (%s))?\)" % (NUM, NUM, NUM), blk)
+                sz = re.search(r"\(size (%s) (%s)\)" % (NUM, NUM), blk)
+                cx, cy = tf(float(at.group(1)), float(at.group(2)))
+                obs.append(("pad", (cx, cy, float(at.group(3) or 0), float(sz.group(1)) / 2, float(sz.group(2)) / 2)))
+            for m in re.finditer(r"\(fp_poly", it):
+                blk = it[m.start():block_end(it, m.start())]
+                if '"F.Cu"' in blk or '"B.Cu"' in blk:
+                    obs.append(("poly", [tf(float(a), float(b)) for a, b in re.findall(r"\(xy (%s) (%s)\)" % (NUM, NUM), blk)]))
+    return obs
+
+
+def _free(obs, x, y, r=0.225, clr=0.2):
+    for kind, d in obs:
+        if kind == "seg":
+            (a, b, hw) = d
+            if _seg_dist(x, y, a[0], a[1], b[0], b[1]) < hw + r + clr:
+                return False
+        elif kind == "via":
+            (vx, vy), dmin = d
+            if math.hypot(x - vx, y - vy) < dmin:
+                return False
+        elif kind == "pad":
+            cx, cy, ang, hw, hh = d
+            a = math.radians(ang)
+            u = (x - cx) * math.cos(a) - (y - cy) * math.sin(a)
+            v = (x - cx) * math.sin(a) + (y - cy) * math.cos(a)
+            if math.hypot(max(abs(u) - hw, 0), max(abs(v) - hh, 0)) < r + clr:
+                return False
+        elif kind == "poly":
+            pts = d
+            inside = False
+            for (ax, ay), (bx, by) in zip(pts, pts[1:] + pts[:1]):
+                if (ay > y) != (by > y) and x < ax + (y - ay) * (bx - ax) / (by - ay):
+                    inside = not inside
+                if _seg_dist(x, y, ax, ay, bx, by) < r + clr:
+                    return False
+            if inside:
+                return False
+    return True
+
+
+def antenna_cage(pcb):
+    """GND-Vias gleichmäßig um das Antennenfeld: links, unten, rechts im 0,8-mm-Raster; wo Kupfer
+    anderer Netze im Weg ist, fällt die Via weg. Die alten Stich-Vias an der Unterkante entfallen."""
+    pcb.remove(lambda it: head(it) == "via" and pcb.net(it) == "GND" and CAGE_X0 - 0.5 < pcb.via_at(it)[0] < CAGE_X1 + 0.5
+               and 19.6 < pcb.via_at(it)[1] < 20.4)
+    obs = _obstacles(pcb)
+    nx = int((CAGE_X1 - CAGE_X0) / CAGE_PITCH)
+    ny = round((CAGE_Y - 12.6) / CAGE_PITCH)
+    pts = [(CAGE_X0, round(12.6 + CAGE_PITCH * k, 3)) for k in range(ny)]
+    pts += [(round(CAGE_X0 + CAGE_PITCH * k, 3), CAGE_Y) for k in range(nx + 1)]
+    pts += [(CAGE_X1, round(12.6 + CAGE_PITCH * k, 3)) for k in range(ny)]
+    n = 0
+    for x, y in pts:
+        if _free(obs, x, y):
+            pcb.via("GND", x, y, 0.45, 0.2)
+            obs.append(("via", ((x, y), 0.6)))
+            n += 1
+    print("Käfig: %d von %d GND-Vias" % (n, len(pts)))
+
+
 VARIANTS = {
     # Basis, alte Kopfkante, Verschiebung des Blocks, neue Kopfkante
     "external": dict(edge_old=97.789, dx=0.0, zone_x_old=98.089),
@@ -129,7 +279,7 @@ def build(name):
     dst_dir = os.path.join(HERE, dst_name)
     os.makedirs(dst_dir, exist_ok=True)
     pcb = Pcb(os.path.join(src_dir, f"sumpsense-16s-{name}.kicad_pcb"))
-    edge = round(BLOCK_X[0] + dx - 0.5, 3)
+    edge = round(BLOCK_X[0] + dx - 0.5, 3) if name == "external" else round(COMPACT_EDGE + COMPACT_DX, 3)
     zone_x = round(edge + 0.3, 3)
 
     # Umriss: Kopfkante nach links
@@ -152,17 +302,16 @@ def build(name):
                 "(xy %s 25.7)" % zo, "(xy %s 25.7)" % fmt(zone_x))
         pcb.items[i] = it
 
-    for ref, lib_id, val, x, y, rot, bottom, nets in PARTS:
-        assert pcb.footprint(ref) is None, ref
-        pcb.place(fp_path(lib_id), lib_id, ref, val, x + dx, y, rot, bottom, nets)
-    for net, layer, w, pts in TRACKS:
-        pcb.segment(net, layer, [(px + dx, py) for px, py in pts], w)
-    for net, x, y in VIAS:
-        pcb.via(net, x + dx, y, 0.6 if net != "GND" else 0.5, 0.3 if net != "GND" else 0.25)
-    for t, x, y in TEXTS:
-        pcb.gr_text(t, x + dx, y, 0, "B.SilkS")
-
     if name == "external":
+        for ref, lib_id, val, x, y, rot, bottom, nets in PARTS:
+            assert pcb.footprint(ref) is None, ref
+            pcb.place(fp_path(lib_id), lib_id, ref, val, x + dx, y, rot, bottom, nets)
+        for net, layer, w, pts in TRACKS:
+            pcb.segment(net, layer, [(px + dx, py) for px, py in pts], w)
+        for net, x, y in VIAS:
+            pcb.via(net, x + dx, y, 0.6 if net != "GND" else 0.5, 0.3 if net != "GND" else 0.25)
+        for t, x, y in TEXTS:
+            pcb.gr_text(t, x + dx, y, 0, "B.SilkS")
         # Die Antennen-Sperrfläche im Modul-Footprint gilt für das MINI-1 (Leiterantenne). Die Solar-
         # Variante ist nur für das MINI-1U (U.FL) gedacht: Sperrfläche raus, sonst trennt sie den Kopf ab.
         i = pcb.footprint("U1")
@@ -174,14 +323,8 @@ def build(name):
         pcb.segment("+3V3", F, [(90.3, 20.5625), (90.3, 19.45)], 0.4)
         pcb.segment("+3V3", B, [(90.3, 19.45), (92.5, 21.65), (98.13, 21.65), (98.73, 22.25)], 0.4)
     else:
-        pcb.via("+3V3", 90.3 + dx, 19.45)
-        pcb.segment("+3V3", F, [(90.3 + dx, 20.5625), (90.3 + dx, 19.45)], 0.4)
-        pcb.segment("+3V3", B, [(90.3 + dx, 19.45), (72.95, 22.45), (75.25, 22.45), (75.6, 22.8)], 0.4)
-        # GND-Käfig zwischen Lader und Antenne
-        y = 12.65
-        while y < 19.6:
-            pcb.via("GND", 71.85, round(y, 3), 0.5, 0.25)
-            y += 0.85
+        compact_block(pcb, COMPACT_DX)
+        antenna_cage(pcb)
 
     # 3D-Modelle der Basis
     pcb.items = [it.replace("${KIPRJMOD}/3d/", "${KIPRJMOD}/../sumpsense-16s-%s/3d/" % name) for it in pcb.items]
@@ -195,6 +338,8 @@ def build(name):
 
     # Projektdateien
     pro = open(os.path.join(src_dir, f"sumpsense-16s-{name}.kicad_pro"), encoding="utf-8").read()
+    if name == "internal":   # Block aus external-solar nutzt Vias 0,45/0,2 wie external
+        pro = pro.replace('"min_via_diameter": 0.5,', '"min_via_diameter": 0.45,')
     open(os.path.join(dst_dir, dst_name + ".kicad_pro"), "w", encoding="utf-8").write(
         pro.replace(f"sumpsense-16s-{name}", dst_name))
     shutil.copy(os.path.join(src_dir, f"sumpsense-16s-{name}.kicad_dru"), os.path.join(dst_dir, dst_name + ".kicad_dru"))
@@ -206,5 +351,10 @@ def build(name):
 
 
 if __name__ == "__main__":
-    for n in sys.argv[1:] or ["external", "internal"]:
-        build(n)
+    # external-solar ist inzwischen von Hand gelegt (relayout_external_solar.py) und würde überschrieben
+    names = sys.argv[1:] or ["internal"]
+    if "external" in names and "--neu" not in names:
+        raise SystemExit("external-solar ist Handlayout; nur mit --neu neu erzeugen (überschreibt es)")
+    for n in names:
+        if n != "--neu":
+            build(n)

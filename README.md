@@ -11,8 +11,8 @@ Alle Platinen sind 14 mm breit, 1,6 mm dick und passen längs ins Rohr (Ø 14,5 
 | <img src="hardware/sumpsense-24i/preview/3d.png" width="240"><br>[`sumpsense-24i`](hardware/sumpsense-24i/) | 14 × 141 | 24 | I²C | 3,3–5 V |
 | <img src="hardware/sumpsense-16s-internal/preview/3d.png" width="213"><br>[`sumpsense-16s-internal`](hardware/sumpsense-16s-internal/)<br>Antenne auf der Platine | 14 × 125 | 16 | Zigbee oder Thread + Ventil | 5 V oder 3,3 V |
 | <img src="hardware/sumpsense-16s-external/preview/3d.png" width="179"><br>[`sumpsense-16s-external`](hardware/sumpsense-16s-external/)<br>externe Antenne | 14 × 100 | 16 | Zigbee oder Thread + Ventil | 5 V oder 3,3 V |
-| <img src="hardware/sumpsense-16s-internal-solar/preview/3d.png" width="239"><br>[`sumpsense-16s-internal-solar`](hardware/sumpsense-16s-internal-solar/)<br>wie internal, mit Solarlader | 14 × 140,3 | 16 | Zigbee oder Thread + Ventil | Solarzellen + LiFePO4, oder 5 V / 3,3 V |
-| <img src="hardware/sumpsense-16s-external-solar/preview/3d.png" width="204"><br>[`sumpsense-16s-external-solar`](hardware/sumpsense-16s-external-solar/)<br>wie external, mit Solarlader | 14 × 120 | 16 | Zigbee oder Thread + Ventil | Solarzellen + LiFePO4, oder 5 V / 3,3 V |
+| <img src="hardware/sumpsense-16s-internal-solar/preview/3d.png" width="239"><br>[`sumpsense-16s-internal-solar`](hardware/sumpsense-16s-internal-solar/)<br>wie internal, mit Solarlader | 14 × 133,2 | 16 | Zigbee oder Thread + Ventil | Solarzellen + LiFePO4, oder 5 V / 3,3 V |
+| <img src="hardware/sumpsense-16s-external-solar/preview/3d.png" width="204"><br>[`sumpsense-16s-external-solar`](hardware/sumpsense-16s-external-solar/)<br>wie external, mit Solarlader | 14 × 112,6 | 16 | Zigbee oder Thread + Ventil | Solarzellen + LiFePO4, oder 5 V / 3,3 V |
 
 Die 16s-Platinen ("s" für smart) haben dieselbe Firmware und dieselben Funktionen. `16s-internal` trägt den nackten ESP32-H2 mit Quarz und Leiterantenne auf der Platine. `16s-external` ist kürzer und nutzt ein Funkmodul für eine externe Antenne (Quarz und Funkzulassung im Modul). Die `-solar`-Varianten sind am Kopf länger und tragen zusätzlich einen Solarlader für eine LiFePO4-Zelle, siehe [Solarlader](#solarlader-16s--solar).
 
@@ -26,27 +26,27 @@ Die 16s-Platinen ("s" für smart) haben dieselbe Firmware und dieselben Funktion
 | SCL, SDA | I²C, Pull-ups auf der Platine; Adressen **0x77** (Spitze) und **0x78** (Kopf) |
 | UPDI U1, UPDI U2 | nur zum Flashen der beiden ATtiny |
 
-**`sumpsense-16s-internal`** (Lötlöcher J1, J3, J4, Pads JP1) und **`sumpsense-16s-external`** (Lötpads auf der Unterseite unter dem Modul; PAIR sitzt in der Ecke neben D+/D−)
+**`sumpsense-16s-internal`** (Lötlöcher J1, J3, J4, Pads JP1) und **`sumpsense-16s-external`** (Lötpads auf der Unterseite unter dem Modul; PAIR sitzt in der Ecke neben D+/D−; bei `16s-external-solar` sind die Pads GND und 3V3 vertauscht, damit GND außen am Antennenfeld liegt)
 
 | Anschluss | Was dran kommt |
 |---|---|
 | GND, 5V | 5-V-Versorgung **oder** |
 | GND, 3V3 | 3,0–3,6 V (z. B. LiFePO4-Zelle, 3,3-V-Netzteil); 5V dann offen lassen |
-| 5V, VLV | Magnetventil (Freilaufdiode auf der Platine): an 5 V mit 5 V, an 3V3 mit rund 3,0 V (über D2) |
+| VLV | Magnetventil-Minus; Ventil-Plus an eine beliebige Gleichspannung bis 15 V (z. B. 5V-Pad, 3V3-Pad oder eigenes Netzteil), deren Minus an GND. Q1 schaltet nach GND, die TVS-Diode D1 (SMF15A) fängt die Abschaltspitze ab |
 | D+, D− | USB, nur zum Flashen (dazu GND und 5V) |
 | PAIR | mit GND brücken: Bedienung, siehe [Pairing](#pairing-und-bedienung) |
 
-**5 V oder 3,3 V:** Es gibt keine Lötbrücke mehr, nur zwei Eingänge. An **5V** erzeugt U2 die 3,3 V. An **3V3** geht die Spannung direkt an den ESP32-H2, und D2 (B5819W) speist das 5V-Netz und damit das Ventil (Ventil für etwa 3 V wählen). Zum Flashen darf USB-5V zusätzlich an einer 3,3-V-Quelle hängen: U2 regelt dann gegen die Quelle und schaltet bei vollem Akku (über 3,3 V) ab; ein Akku unter 3,3 V wird dabei von U2 nachgeladen. Nie zwei Netzteile gleichzeitig dauerhaft anschließen.
+**5 V oder 3,3 V:** Es gibt keine Lötbrücke mehr, nur zwei Eingänge. An **5V** erzeugt U2 die 3,3 V. An **3V3** geht die Spannung direkt an den ESP32-H2; das 5V-Netz bleibt dann leer, ein Ventil also an 3V3 oder eine eigene Versorgung hängen. Zum Flashen darf USB-5V zusätzlich an einer 3,3-V-Quelle hängen: U2 regelt dann gegen die Quelle und schaltet bei vollem Akku (über 3,3 V) ab; ein Akku unter 3,3 V wird dabei von U2 nachgeladen. Nie zwei Netzteile gleichzeitig dauerhaft anschließen.
 
 ## Bestellen (JLCPCB)
 
 Gerber-ZIP, BOM und CPL erzeugen (siehe [Fertigungsdaten](#fertigungsdaten-erzeugen)) und zusammen als PCBA hochladen. PAIR, Lötpads und Elektroden sind nur Kupfer und werden nicht bestückt.
 
-D2 (B5819W, SOD-123) sitzt bei allen 16s-Platinen auf der **Unterseite**, oben war kein Platz. Für JLC heißt das beidseitige Bestückung; wer das sparen will, nimmt D2 aus der CPL und lötet die Diode von Hand (braucht es nur für Betrieb an 3V3 mit Ventil).
+Alle Bauteile sitzen oben, einseitige Bestückung genügt. D1 (SMF15A) ist ein Extended-Teil.
 
 ## Solarlader (`16s-*-solar`)
 
-Gleiche Schaltung wie `xiao-charger-solar-lifepo4` aus dem Projekt pegel-mesh, ohne Temperatursicherung. Er sitzt am Kopf, die Platine ist dort länger (external +20 mm, internal +15,3 mm).
+Gleiche Schaltung wie `xiao-charger-solar-lifepo4` aus dem Projekt pegel-mesh, ohne Temperatursicherung. Er sitzt am Kopf, die Platine ist dort länger (external +12,6 mm, internal +8,2 mm; beide mit demselben, von Hand gepackten Block).
 
 | Teil | Aufgabe |
 |---|---|
@@ -59,12 +59,12 @@ Gleiche Schaltung wie `xiao-charger-solar-lifepo4` aus dem Projekt pegel-mesh, o
 | J5 SOLAR+ / GND | Solarzellen, Leerlauf ≤ 2,76 V (nie 5-V-Zellen) |
 | J6 AKKU+ / GND | LiFePO4-Zelle 3,2 V |
 
-- Q4 speist das 3V3-Netz, über D2 bekommt auch das Ventil Strom. Die Eingänge 5V und 3V3 bleiben nutzbar (Flashen über USB geht wie oben).
+- Q4 speist das 3V3-Netz. Ein Ventil hängt dann am 3V3-Pad (oder einer eigenen Versorgung). Die Eingänge 5V und 3V3 bleiben nutzbar (Flashen über USB geht wie oben).
 - Reihenfolge: erst den Akku anlöten (mindestens 3,0 V), dann die Zellen. Ohne Akku dürfen am Solareingang höchstens 2 V anliegen.
 - Firmware: `zigbee schlaf`. Der Lader liefert nur Mikrowatt bis 2 mW; ein Ventil oder Router-Betrieb leert den Akku, den die Zellen nur langsam nachladen.
 - Der ESP32-H2 ist laut Datenblatt ab 3,0 V spezifiziert. Zwischen 2,8 und 3,0 V Akkuspannung läuft er außerhalb der Spezifikation, bevor U5 abschaltet (LiFePO4 liegt den größten Teil der Entladung bei 3,2–3,3 V).
-- `16s-external-solar` nur mit dem **MINI-1U** (U.FL): Unter dem Modul liegt jetzt Platine, die Leiterantenne eines MINI-1 wäre verstimmt.
-- `16s-internal-solar`: Zwischen Lader und Leiterantenne liegen 1 mm Luft und eine Reihe GND-Vias als Käfig. Die Antenne kann dadurch leicht verstimmt sein; vor einer Serie mit dem VNA nachmessen und bei Bedarf C7/C8 (π-Glied) anpassen.
+- `16s-external-solar` für das **MINI-1U** (U.FL). Das Antennenfeld eines MINI-1 (5,4 mm vor dem Padfeld) bleibt trotzdem frei: keine Bauteile, keine Vias, keine Kupferfüllung, nur GND (oben) und 3V3 (unten) laufen deckungsgleich am unteren Rand hinüber, und eine Reihe GND-Vias säumt das Feld auf der Laderseite. Mit einem MINI-1 wäre die Leiterantenne durch Platine und Lader dahinter trotzdem verstimmt (nicht gemessen).
+- `16s-internal-solar`: Das Kupfer des Laders endet 1,5 mm vor der Leiterantenne, um das Antennenfeld liegt ein GND-Via-Käfig im 0,8-mm-Raster (links vor dem Lader, unten an der Füllkante, rechts soweit Quarz und C2 Platz lassen). Die Antenne kann dadurch leicht verstimmt sein; vor einer Serie mit dem VNA nachmessen und bei Bedarf C7/C8 (π-Glied) anpassen.
 - Die Halterung unten passt nur zur 100 mm langen `16s-external`.
 
 ## Firmware
@@ -165,7 +165,7 @@ KiCad an ungewöhnlichem Ort: `KICAD_CLI`, `KICAD_PYTHON` bzw. `KICAD_APPDIR` se
 
 ## Fertigungsdaten erzeugen
 
-Die `.kicad_pcb` sind die Originale und werden in KiCad bearbeitet, die Schaltpläne erzeugt `gen_sch.py` aus der Platine. Platinen und Druckteile stehen in [`platinen.toml`](platinen.toml). Ausnahme: Die `-solar`-Platinen erzeugt `hardware/gen_solar.py` aus der jeweiligen Basisplatine (Laderblock in `hardware/lader/`); Änderungen an der Basis also dort machen und `python3 hardware/gen_solar.py` neu laufen lassen, danach `gen_sch.py` im Solar-Ordner. Alles Erzeugte landet in `build/` und nicht in Git.
+Die `.kicad_pcb` sind die Originale und werden in KiCad bearbeitet, die Schaltpläne erzeugt `gen_sch.py` aus der Platine. Platinen und Druckteile stehen in [`platinen.toml`](platinen.toml). Ausnahmen: `16s-internal-solar` erzeugt `hardware/gen_solar.py` aus der Basisplatine plus dem Laderblock der `16s-external-solar` (Symbole in `hardware/lader/`); Änderungen an der Basis oder am Block also dort machen und `python3 hardware/gen_solar.py` neu laufen lassen, die Platine einmal von KiCad speichern lassen (`kicad-cli pcb drc --refill-zones --save-board`), danach `gen_sch.py` im Solar-Ordner. `16s-external-solar` ist von Hand gelegt (Ausgang war `gen_solar.py`, Block dann mit `hardware/relayout_external_solar.py` neu gepackt) und wird direkt in KiCad bearbeitet; Änderungen an der Basis dort von Hand nachziehen. Alles Erzeugte landet in `build/` und nicht in Git.
 
 Prüfen (DRC mit Schaltplan-Parität und ERC), ohne Namen für alle Platinen:
 

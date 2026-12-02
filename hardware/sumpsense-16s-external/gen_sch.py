@@ -384,28 +384,26 @@ def build(sh):
     gnd("C3", "2")
     u2 = sh.place("U2", "Regulator_Linear:XC6206PxxxMR", 71.12, YB, 0, ref_off=(-5.08, -6.35), val_off=(-5.08, -4.32))
     gnd("U2", "1")
-    # J4 3V3: zweiter Eingang (3,0-3,6 V) statt Lötbrücke. D2 speist dann das 5V-Netz (Ventil) aus 3V3.
-    sh.place("D2", "Device:D_Schottky", 71.12, YB - 12.7, 0, ref_off=(-2.54, -3.81), val_off=(-2.54, 3.81))
-    sh.power("+5V", *sh.pt("D2", "1")[:2])
-    sh.power("+3V3", *sh.pt("D2", "2")[:2])
+    # J4 3V3: zweiter Eingang (3,0-3,6 V) statt Lötbrücke
     sh.place("J4", "Connector_Generic:Conn_01x01", 71.12, YB - 25.4, 180, ref_off=(2.54, -2.54), val_off=(2.54, 2.54))
     sh.power("+3V3", *sh.pt("J4", "1")[:2])
     W(j1["2"], (30.48, YB), (38.1, YB), (43.18, YB), (48.26, YB), u2["3"][:2])
     sh.pflag(43.18, YB)
     J(43.18, YB)
-    J(30.48, YB); J(38.1, YB); J(48.26, YB)
+    J(38.1, YB); J(48.26, YB)
     sh.power("+5V", 38.1, YB)
-    # Freilaufdiode und Ventil-Anschluss
-    sh.place("D1", "Device:D_Schottky", 30.48, 76.2, 270, ref_off=(-6.35, -1.27), val_off=(-6.35, 1.27))
+    # TVS-Diode (SMF15A) von DRAIN nach GND statt Freilaufdiode: Ventil an beliebiger Spannung bis 15 V
+    sh.place("D1", "Device:D_Zener", 30.48, 76.2, 90, ref_off=(-6.35, -1.27), val_off=(-6.35, 1.27))
     d1 = {p: sh.pt("D1", p)[:2] for p in "12"}
-    assert d1 == {"1": (30.48, 72.39), "2": (30.48, 80.01)}, d1
-    W((30.48, YB), d1["1"])
+    assert d1 == {"1": (30.48, 80.01), "2": (30.48, 72.39)}, d1
+    W(d1["2"], (35.56, 72.39))
+    sh.power("GND", 35.56, 72.39)
     YD = 83.82
     sh.place("Q1", "Transistor_FET:Q_NMOS_GSD", 48.26, 88.9, 0, ref_off=(5.08, -1.27), val_off=(5.08, 1.27))
     q = {p: sh.pt("Q1", p)[:2] for p in "123"}
     assert q == {"1": (43.18, 88.9), "2": (50.8, 93.98), "3": (50.8, 83.82)}, q
     W(j1["3"], (27.94, YD), (30.48, YD), q["3"])
-    W(d1["2"], (30.48, YD))
+    W(d1["1"], (30.48, YD))
     J(30.48, YD)
     N("DRAIN", 35.56, YD)
     sh.power("GND", *q["2"])
@@ -495,8 +493,8 @@ def build(sh):
 
     # ------------------------------------------------ Hinweise, Mechanik
     notes = [
-        "Versorgung: 5 V an J1-5V ODER 3,0-3,6 V an J4 3V3 (Lötpad), nie beides aus zwei Quellen außer USB zum Flashen. Bei 3V3 speist D2 (B5819W) das 5V-Netz, das Ventil bekommt rund 3,0 V.",
-        "J1: Lötpads GND, VLV, 5V auf der Unterseite am Antennenende; 5 V an 5V, Magnetventil zwischen 5V und VLV. Q1 schaltet nach GND, D1 = Freilaufdiode, R23 hält das Gate aus.",
+        "Versorgung: 5 V an J1-5V ODER 3,0-3,6 V an J4 3V3 (Lötpad), nie beides aus zwei Quellen außer USB zum Flashen. Das Ventil braucht eine eigene Versorgung (siehe J1).",
+        "J1: Lötpads GND, VLV, 5V auf der Unterseite am Antennenende; 5 V an 5V, Magnetventil zwischen seiner Versorgung (bis 15 V, z. B. 5V-Pin) und VLV, deren Minus an GND. Q1 schaltet nach GND, D1 (SMF15A) klemmt die Abschaltspitze, R23 hält das Gate aus.",
         "U2 XC6206: 200 mA; das Modul zieht beim Senden bis 140 mA. C4 10 uF am Modul. EN: R19 10k / C6 1 uF (Einschaltverzögerung).",
         "U1 ESP32-H2-MINI-1-H4S: 32-MHz-Quarz und PCB-Antenne im Modul. VBAT bleibt offen (im Modul an 3V3). Antennenende an der Platinenkante, darunter kein Kupfer.",
         "R1-R16 je 100k in Serie zu den Elektroden. E1 an der Linie MAX, E16 an der Spitze. GPIO-Zuordnung siehe Netznamen.",
