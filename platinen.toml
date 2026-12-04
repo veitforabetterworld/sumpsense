@@ -86,6 +86,37 @@ name = "sandwich_unten"
 scad = "hardware/sumpsense-16s-external/halterung/sandwich_16s_external.scad"
 parameter = { part = "unten" }
 
+# Flash-Klemmen (OpenSCAD, ein Druckteil je Platine): python tools/kicad/pft.py stl "klemme_*"
+[[stl]]
+name = "klemme_16s-internal"
+scad = "hardware/klemme/klemme.scad"
+parameter = { platine = "sumpsense-16s-internal", part = "druck" }
+
+[[stl]]
+name = "klemme_16s-external"
+scad = "hardware/klemme/klemme.scad"
+parameter = { platine = "sumpsense-16s-external", part = "druck" }
+
+[[stl]]
+name = "klemme_16s-internal-solar"
+scad = "hardware/klemme/klemme.scad"
+parameter = { platine = "sumpsense-16s-internal-solar", part = "druck" }
+
+[[stl]]
+name = "klemme_16s-external-solar"
+scad = "hardware/klemme/klemme.scad"
+parameter = { platine = "sumpsense-16s-external-solar", part = "druck" }
+
+[[stl]]
+name = "klemme_24i"
+scad = "hardware/klemme/klemme.scad"
+parameter = { platine = "sumpsense-24i", part = "druck" }
+
+[[stl]]
+name = "klemme_lochtest"
+scad = "hardware/klemme/klemme.scad"
+parameter = { part = "lochtest" }
+
 # JLC-Bibliotheksname in der BOM (gleiches Land Pattern wie der KiCad-Footprint)
 [bom_footprint]
 "C49450282" = "ESP32-H2-MINI-1U"

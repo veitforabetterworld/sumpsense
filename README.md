@@ -156,6 +156,32 @@ Neues Gerät, Zigbee: am Koordinator *Permit join*, dann Sensor einschalten. Thr
 
 **Druck:** alle Teile ohne Stützen; Verlängerung stehend auf dem Boden, Halbzylinder auf der flachen bzw. der Taschenseite. Passung am Drucker über `press_uebermass`, `huelse_spiel` und `nut_spiel` in den SCAD-Dateien nachstellen.
 
+## Flash-Klemme
+
+Zum Flashen ohne Löten: eine Klemme aus einem Druckteil je Platine, Form nach der Vorlage [`hardware/klemme/vorlage.png`](hardware/klemme/vorlage.png) (Arme, Kugelgelenk und Mäanderfeder vektorisiert, nur die Spitzen sind zu Backen umgebaut). Die Platine liegt quer durch die Klemme: eine Backe trägt gefederte Prüfstifte (Ø 0,68 mm, Kolben Ø 0,48 mm, 16 mm), die andere Führungsschienen für die 14 mm breite Platine und eine Halbkugel, die ins Montageloch MH1 greift. Griffe zusammendrücken öffnet die Klemme.
+
+```bash
+python3 tools/kicad/pft.py stl "klemme_*"
+```
+
+STL in `build/stl/klemme_<platine>.stl` (`16s-internal-solar` ist gleich `16s-internal`) und ein Lochtest-Klotz.
+
+- Flach drucken, wie das STL liegt (Feder entspannt). Die Stiftbohrungen sind waagrecht und sehr fein: am besten Resin; bei FDM erst `klemme_lochtest` drucken und `loch_zugabe` in `klemme.scad` anpassen, bis die Stifte stramm sitzen.
+- Stift von hinten einschieben, bis die Hülse an der Stufe vorn anschlägt; Kabel (z. B. Dupont-Jumper) hinten an die Hülse löten. Der Kolben steht dann `weg` = 0,8 mm über die Anlage. Vorher die sichtbare Kolbenlänge des eigenen Stifts messen und `kolben_raus` setzen.
+- `16s-external*`: Stifte drücken von unten auf die Lötpads, die Schienenbacke liegt oben auf dem Funkmodul auf (U.FL-Antennenkabel vorher abziehen); dahinter rückt sie mit einem Absatz auf 1,4 mm an die Platine, damit die Halbkugel ohne Sockel ins Montageloch greift. `16s-internal*` und `24i`: Stifte von oben in die Lötlöcher bzw. auf die PAIR-Pads. Die Pogo-Backe steht 0,9 mm über der Platine, die Stifte sitzen in kurzen Türmchen, die auf den Pads aufliegen; jedes Bauteil, das höher reicht (ESP32-H2, Quarz, MOSFET, Diode, ATtiny), bekommt eine eigene Tasche (Courtyard + 0,1 mm, Bauteilhöhe + 0,3 mm). Die Schienenbacke liegt flach unter der Platine.
+- Die Bauteile kommen aus der `.kicad_pcb` (Courtyard), die Höhen aus der Tabelle `HOEHE` in `gen_klemme.py`. Ein neues Gehäuse ohne Eintrag bricht `gen_klemme.py` ab; ebenso, wenn ein Türmchen ein Bauteil träfe oder ein Bauteil auf der Gegenseite an die Schienenbacke stieße.
+- 16s: GND, 5V, D+, D− an eine USB-Buchse/-Breakout; PAIR für das erste Flashen beim Einschalten mit GND verbinden (siehe [Firmware](#firmware)). 24i: GND, VCC und die beiden UPDI-Leitungen an den UPDI-Programmer.
+
+| Platine | Stifte von | Stifte: Signal (Höhe über dem Druckbett / quer zur Platine) |
+|---|---|---|
+| `16s-external` | unten (Pads) | GND (3.5 / -5.5 mm), 5V (4.9 / -5.5 mm), D+ (4.9 / +5.5 mm), D- (3.5 / +5.5 mm), PAIR (2.0 / +5.6 mm) |
+| `16s-external-solar` | unten (Pads) | GND (2.0 / -5.0 mm), 5V (4.9 / -4.9 mm), D+ (4.8 / +5.5 mm), D- (3.4 / +5.5 mm), PAIR (2.0 / +5.5 mm) |
+| `16s-internal` | oben (Lötlöcher/Pads) | GND (2.0 / +5.5 mm), 5V (4.5 / +5.5 mm), D+ (17.2 / -4.7 mm), D- (19.8 / -4.7 mm), PAIR (17.2 / +6.2 mm) |
+| `16s-internal-solar` | oben (Lötlöcher/Pads) | GND (2.0 / +5.5 mm), 5V (4.5 / +5.5 mm), D+ (17.2 / -4.7 mm), D- (19.8 / -4.7 mm), PAIR (17.2 / +6.2 mm) |
+| `24i` | oben (Lötlöcher/Pads) | GND (3.8 / +5.0 mm), VCC (3.8 / +2.5 mm), UPDI1 (6.3 / -5.2 mm), UPDI2 (8.9 / -5.2 mm) |
+
+Die Höhe zählt ab dem Druckbett, quer ist + oben im Profil der Vorlage. Neu erzeugen nach Änderungen an den Platinen: `python3 hardware/klemme/gen_klemme.py`; Prüfung `part="kollision"` muss leer sein.
+
 ## Abhängigkeiten
 
 - **KiCad 10** mit `kicad-cli`, KiCad-Python (`pcbnew`) und den 3D-Modellen
