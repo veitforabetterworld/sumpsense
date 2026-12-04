@@ -59,6 +59,9 @@ HOEHE = {
 }
 MODUL = ("ESP32-H2-MINI-1", "ESP32-H2-MINI-1U")
 W_MIN = 14.0        # Mindest-Druckhöhe der Klemme
+# Funkmodul auf der Schienenseite (B-Platinen): Aussparung zwischen den Schienen bis hinter das Modul.
+# Courtyard = Gehäuse + 0,25 mm; dazu MODUL_LUFT für Gehäusetoleranz (Datenblatt ±0,2 mm) und Bestückung.
+MODUL_LUFT = 0.5
 
 
 def pads(p, ref):
@@ -147,6 +150,7 @@ def board(name):
     # Bauteile im Klemmbereich: auf der Stiftseite Taschen, auf der Schienenseite nur prüfen
     s_p = TURM[side]
     taschen = []
+    modul = (0, 0, 0, 0, 0)
     for ref, lage, fp, h, bx0, bx1, by0, by1 in bauteile(p, name):
         if bx1 < z0 or bx0 > z1:
             continue
@@ -160,21 +164,25 @@ def board(name):
                     raise SystemExit(f"{name}: Türmchen {l} trifft {ref}")
         else:                       # Schienenseite: Auflage ist s_r bzw. hinter dem Absatz s_r2
             if fp in MODUL:
+                ya, yb = sorted((sgn * (by0 - ym), sgn * (by1 - ym)))
+                modul = (bx0 - z0 - MODUL_LUFT, bx1 - z0 + MODUL_LUFT, ya - MODUL_LUFT, yb + MODUL_LUFT, h)
                 continue
             frei = s_r if bx0 < ax else s_r2
             if bx1 > ax and bx0 < ax:
                 frei = min(s_r, s_r2)
             if h > frei - LUFT_H:
                 raise SystemExit(f"{name}: {ref} ({h} mm) stößt an die Schienenbacke ({frei} mm)")
-    return dict(name=name, side=side, s_r=s_r, s_p=s_p, taschen=taschen, absatz=(ax - z0, s_r2), thick=thick, breite=breite, z0=z0, w=z1 - z0,
+    # Absatz erst bei modul[1] (> ax), dort ist mehr Platz als oben geprüft
+    assert not modul[4] or modul[1] < mhx - z0 - mhd / 2 - 1.0, f"{name}: Modulaussparung reicht bis MH1"
+    return dict(name=name, side=side, modul=modul, s_r=s_r, s_p=s_p, taschen=taschen, absatz=(ax - z0, s_r2), thick=thick, breite=breite, z0=z0, w=z1 - z0,
                 mh=(sgn * (mhy - ym), mhx - z0, mhd), stifte=[(l, yy, x - z0, tht, d) for l, x, yy, tht, d in stifte])
 
 
 def scad(b):
     st = ", ".join('["%s", %.3f, %.3f, %s, %.2f]' % (l, y, z, "true" if t else "false", d) for l, y, z, t, d in b["stifte"])
     ta = ", ".join('[%.3f, %.3f, %.3f, %.3f, %.2f]' % (ya, yb, za, zb, h) for _, ya, yb, za, zb, h in b["taschen"])
-    return ('    ["%s", ["%s", %.2f, %.2f, %.2f, %.3f, [%.3f, %.3f, %.2f], [%s], [%.3f, %.2f], %.2f, [%s]]]'
-            % (b["name"], b["side"], b["s_r"], b["thick"], b["breite"], b["w"], *b["mh"], st, *b["absatz"], b["s_p"], ta))
+    return ('    ["%s", ["%s", %.2f, %.2f, %.2f, %.3f, [%.3f, %.3f, %.2f], [%s], [%.3f, %.2f], %.2f, [%s], [%.3f, %.3f, %.3f, %.3f, %.2f]]]'
+            % (b["name"], b["side"], b["s_r"], b["thick"], b["breite"], b["w"], *b["mh"], st, *b["absatz"], b["s_p"], ta, *b["modul"]))
 
 
 def main():
@@ -184,7 +192,8 @@ def main():
         f.write("// erzeugt von gen_klemme.py aus den .kicad_pcb, nicht von Hand ändern\n")
         f.write("// [Platine, [Seite zu den Stiften, Auflage Schienenbacke, Dicke, Breite, Druckhöhe W,\n")
         f.write("//   [MH1 Y, MH1 Z, MH1 Ø], [[Name, Y, Z, Lötloch?, Padbreite], …], [Absatz ab Z, Abstand dort],\n")
-        f.write("//   Pogo-Fläche über der Platine, [[Tasche Y0, Y1, Z0, Z1, Bauteilhöhe], …]]]\n")
+        f.write("//   Pogo-Fläche über der Platine, [[Tasche Y0, Y1, Z0, Z1, Bauteilhöhe], …],\n")
+        f.write("//   [Modul auf der Schienenseite Z0, Z1, Y0, Y1 inkl. MODUL_LUFT, Höhe] (0 = keins)]]\n")
         f.write("klemmen = [\n" + ",\n".join(scad(b) for b in rows) + "\n];\n")
     for b in rows:
         print("%-30s %s  W %.1f mm  MH1 Y %.2f Z %.2f  Stifte %s" % (
